@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EXOTIC VET CITY 3D - 病院開発＆エキゾチック診療シミュレータ</title>
+  <title>EXOTIC VET CITY 3D - 街開発＆エキゾチック診療シミュレータ</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Three.js CDN -->
@@ -39,9 +39,18 @@
     canvas:active {
       cursor: grabbing;
     }
+    /* アニメーション用 */
+    @keyframes pulse-soft {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.8; transform: scale(1.03); }
+    }
+    .animate-pulse-soft {
+      animation: pulse-soft 2s infinite ease-in-out;
+    }
   </style>
 </head>
 <body class="bg-slate-900 text-slate-100 flex flex-col min-h-screen font-sans antialiased selection:bg-emerald-500 selection:text-white">
+
 
   <!-- ================= NOTIFICATION TOAST ================= -->
   <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm pointer-events-none"></div>
@@ -53,7 +62,7 @@
       <p id="confirm-message" class="text-xs text-slate-400 leading-relaxed"></p>
       <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
         <button id="confirm-cancel" class="px-4 py-2 border border-slate-700 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800">キャンセル</button>
-        <button id="confirm-ok" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition">確定</button>
+        <button id="confirm-ok" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition">確定</button>
       </div>
     </div>
   </div>
@@ -67,10 +76,10 @@
           <h1 class="text-xl md:text-2xl font-black tracking-wider flex items-center gap-2 text-emerald-400">
             EXOTIC VET CITY 3D
             <span class="text-xs bg-amber-400 text-slate-900 font-bold px-2 py-0.5 rounded-full">
-              病院開発シム
+              街開発＆診療シム
             </span>
           </h1>
-          <p class="text-xs text-emerald-200">夢のエキゾチックアニマル専門病院を、グリッド建築＆放置経営しよう！</p>
+          <p class="text-xs text-emerald-200">2Dの街から自分の病院を建て、増築して3Dハイテク内部をこだわり開発しよう！</p>
         </div>
       </div>
 
@@ -92,7 +101,7 @@
       <span class="font-medium flex items-center gap-1.5">
         <span class="text-base">🛡️</span>
         <strong>【獣医師免許の確認デモ】</strong> 
-        現役の先生方はこちらから免許登録して「専用エリア」や「進路アドバイザー」権限を解放できます。
+        プロ登録をすると、専用エリアや進路Q&A、クローズド症例が解放されます。
       </span>
       <div class="flex items-center gap-2">
         <span class="text-[10px] text-amber-300 font-bold bg-amber-900/50 px-1.5 py-0.5 rounded border border-amber-800">
@@ -106,13 +115,14 @@
     </div>
   </div>
 
+
   <!-- ================= MAIN WRAPPER ================= -->
   <main class="flex-1 max-w-7xl mx-auto w-full px-4 py-6 flex flex-col gap-6">
 
     <!-- ナビゲーションタブ -->
     <div class="flex border-b border-slate-800 overflow-x-auto whitespace-nowrap scrollbar-hide gap-1">
       <button data-tab="game" class="tab-btn px-5 py-3 text-sm font-bold flex items-center gap-1.5 transition-all border-b-2 border-emerald-500 text-emerald-400 bg-emerald-950/20">
-        🎮 3Dグリッド病院開発シム
+        🎮 シムシティ開発＆経営
       </button>
       <button data-tab="karte" class="tab-btn px-5 py-3 text-sm font-bold flex items-center gap-1.5 transition-all border-b-2 border-transparent text-slate-400 hover:text-slate-200">
         📋 マイカルテ (図鑑)
@@ -129,23 +139,23 @@
     </div>
 
     <!-- ========================================================= -->
-    <!-- TAB 1: 3Dグリッド病院開発シミュレーションゲーム -->
+    <!-- TAB 1: 街開発＆病院シミュレーション -->
     <!-- ========================================================= -->
     <section id="tab-game" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-6">
       
-      <!-- 左側4カラム：都市開発ダッシュボード & 放置ソーシャル要素 -->
+      <!-- 左側4カラム：都市開発ダッシュボード & 増築システム -->
       <div class="lg:col-span-4 flex flex-col gap-5">
         
-        <!-- 経営ステータスカード -->
+        <!-- 経営・増築ステータスカード -->
         <div class="bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700 rounded-2xl p-5 relative overflow-hidden shadow-xl">
-          <div class="absolute right-[-10px] bottom-[-20px] text-7xl opacity-5 pointer-events-none">🏛️</div>
+          <div class="absolute right-[-10px] bottom-[-20px] text-7xl opacity-5 pointer-events-none">🏢</div>
           
           <div class="flex justify-between items-center mb-3">
-            <span class="text-[10px] bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 px-2 py-0.5 rounded font-bold uppercase tracking-wider">
-              病院開発・経営レベル
+            <span id="hospital-level-type" class="text-[10px] bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 px-2 py-0.5 rounded font-bold uppercase tracking-wider">
+              病院形態: 簡易テント
             </span>
-            <span id="hospital-level-badge" class="text-xs text-amber-400 font-bold">
-              Lv.1
+            <span id="hospital-expansion-badge" class="text-xs text-amber-400 font-bold bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
+              増築段階: Lv.1
             </span>
           </div>
 
@@ -159,7 +169,7 @@
           />
 
           <!-- ゴールド & 放置収入インジケータ -->
-          <div class="grid grid-cols-2 gap-3 mb-2">
+          <div class="grid grid-cols-2 gap-3 mb-4">
             <div class="bg-slate-950/60 border border-slate-800 p-3 rounded-xl">
               <p class="text-[10px] text-slate-400 font-bold uppercase">所持資金</p>
               <p class="text-xl font-black text-amber-400 mt-1 flex items-baseline gap-1">
@@ -167,28 +177,33 @@
               </p>
             </div>
             <div class="bg-slate-950/60 border border-slate-800 p-3 rounded-xl">
-              <p class="text-[10px] text-slate-400 font-bold uppercase" title="入院ケージやソーラーパネルから自動で入る3秒ごとの継続収入">自動発電＆入院収入</p>
+              <p class="text-[10px] text-slate-400 font-bold uppercase">自動放置収入</p>
               <p class="text-xl font-black text-emerald-400 mt-1 flex items-baseline gap-0.5">
                 +<span id="passive-income-display">0</span> <span class="text-[10px] text-slate-300">G/3s</span>
               </p>
             </div>
           </div>
 
-          <div class="flex items-center justify-between mt-3 text-[11px] text-slate-400">
-            <span class="flex items-center gap-1">
-              🌿 植物ヒーリングバフ: <strong class="text-green-400">+<span id="plant-buff-display">0</span>%G</strong>
-            </span>
-            <span>
-              治療成功: <strong id="solved-count-display">0例</strong>
-            </span>
+          <!-- 増築(拡張)ボタン -->
+          <div class="border-t border-slate-800 pt-3.5 flex flex-col gap-2">
+            <div class="flex justify-between items-center text-[11px] text-slate-400">
+              <span>次の増築必要資金:</span>
+              <strong id="expansion-cost-text" class="text-amber-400 font-bold">1000 G</strong>
+            </div>
+            <button id="expansion-btn" class="w-full bg-gradient-to-r from-amber-500 to-emerald-600 hover:from-amber-600 hover:to-emerald-700 text-slate-950 font-black py-2.5 rounded-xl text-xs shadow-lg transition flex items-center justify-center gap-1.5">
+              <span>🔨 病院を大規模増築する</span>
+            </button>
+            <p id="expansion-benefit-desc" class="text-[9px] text-slate-500 leading-tight">
+              ※敷地が 5x5 ➜ 7x7 ➜ 9x9 と広がり、より精巧な医療機器を大量に並べられるようになります！
+            </p>
           </div>
         </div>
 
-        <!-- グリッド建築メニュー -->
-        <div class="bg-slate-850 border border-slate-700 rounded-2xl p-5 shadow-lg">
+        <!-- グリッド建築メニュー (3D内部モード時のみ操作可能) -->
+        <div id="build-menu-card" class="bg-slate-850 border border-slate-700 rounded-2xl p-5 shadow-lg opacity-40 pointer-events-none transition-all duration-300">
           <div class="flex justify-between items-center mb-3">
             <h3 class="font-bold text-slate-200 text-xs flex items-center gap-1">
-              🏗️ 建築・都市計画メニュー
+              🏗️ 病院内部・医療機器レイアウト
             </h3>
             <div class="flex gap-1">
               <button id="tool-select" class="tool-btn text-[10px] font-bold px-2 py-1 rounded transition-all bg-slate-700 text-white border border-slate-600">
@@ -201,11 +216,11 @@
           </div>
 
           <p class="text-[11px] text-slate-400 mb-4 leading-relaxed">
-            設備を選択して、3D都市（グリッド）の空き地をクリックして建築します。診察台や温室、ソーラーパネルなどを適切に配置しましょう。
+            病院の3D内部モードで動作します。設備を選んでグリッド上をクリックして配置。
           </p>
 
           <!-- 建築アイテムグリッド -->
-          <div id="build-items-grid" class="grid grid-cols-2 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
+          <div id="build-items-grid" class="grid grid-cols-2 gap-2.5 max-h-[220px] overflow-y-auto pr-1">
             <!-- JSで動的に構築 -->
           </div>
 
@@ -218,52 +233,99 @@
 
       </div>
 
-      <!-- 右側8カラム：3D開発グリッド & 診療スペース -->
+
+      <!-- 右側8カラム：ゲームメイン画面（2D街マップ ⇄ 3D病院内部） -->
       <div class="lg:col-span-8 flex flex-col gap-6">
         
-        <!-- 3D病院街のThree.jsコンポーネント -->
+        <!-- メイン画面コンテナ -->
         <div class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl relative">
           
-          <!-- 3D操作パネルのオーバーレイ -->
-          <div class="absolute top-4 left-4 z-10 bg-slate-900/90 border border-slate-700 text-white px-3 py-2 rounded-xl text-[10px] backdrop-blur-xs flex flex-col gap-1 pointer-events-none">
-            <span class="font-bold text-amber-400 flex items-center gap-1">🕹️ 3D病院 開発グリッド</span>
-            <span>・ドラッグ/スワイプ: カメラ視点の回転</span>
-            <span>・設備をクリック/選択：各部屋の様子を確認</span>
-            <span>・空地をクリック：選択中の設備を建設</span>
+          <!-- モード表示用フローティングタグ -->
+          <div class="absolute top-4 left-4 z-30 bg-slate-900/90 border border-slate-700 text-white px-3 py-2 rounded-xl text-[10px] backdrop-blur-xs flex flex-col gap-1 pointer-events-none shadow-md">
+            <span id="current-view-tag" class="font-black text-amber-400 flex items-center gap-1">🗺️ 2D シムシティ街並み</span>
+            <span id="view-instruction-text" class="text-slate-400 font-medium">自分の動物病院をクリックして、精巧な3D内部を開こう！</span>
           </div>
 
-          <div class="absolute top-4 right-4 z-10 flex gap-1.5">
-            <span id="status-desk" class="bg-slate-900/90 border border-slate-700 text-red-400 font-bold px-2.5 py-1.5 rounded-lg text-[10px]">
-              🏥 デスク: 🔴未設置
-            </span>
-            <span id="status-incubator" class="bg-slate-900/90 border border-slate-700 text-red-400 font-bold px-2.5 py-1.5 rounded-lg text-[10px]">
-              🔥 温室: 🔴未設置
-            </span>
-            <span id="status-surgery" class="bg-slate-900/90 border border-slate-700 text-red-400 font-bold px-2.5 py-1.5 rounded-lg text-[10px]">
-              ⚡ オペ室: 🔴未設置
-            </span>
-          </div>
+          <!-- カメラリセット・ズームアウトボタン (3Dモードかつズーム時のみ表示) -->
+          <button id="camera-reset-btn" class="absolute top-4 right-4 z-30 bg-rose-600 hover:bg-rose-700 text-white font-black px-3 py-2 rounded-xl text-xs shadow-xl transition flex items-center gap-1 hidden">
+            🔍↩️ ズームアウト
+          </button>
 
-          <!-- 3D Canvas -->
-          <div class="w-full h-[400px] md:h-[450px] relative">
-            <div id="three-loading-overlay" class="absolute inset-0 flex items-center justify-center bg-slate-900 text-slate-500 text-xs">
-              3Dシミュレーターエンジンを読み込み中...
+          <!-- 街・病院切り替えバックボタン -->
+          <button id="back-to-city-btn" class="absolute bottom-4 left-4 z-30 bg-teal-600 hover:bg-teal-700 text-slate-950 font-black px-4 py-2 rounded-xl text-xs shadow-2xl transition flex items-center gap-1 hidden">
+            🗺️ 街マップへ戻る
+          </button>
+
+          <!-- ================= 2D 街並みコンポーネント ================= -->
+          <div id="city-view-container" class="w-full h-[450px] relative bg-gradient-to-b from-blue-950 via-emerald-950 to-slate-900 p-6 flex flex-col justify-between overflow-hidden">
+            <!-- 街のシムシティ風2Dグリッド -->
+            <div class="grid grid-cols-6 gap-3 max-w-2xl mx-auto w-full my-auto z-10">
+              <!-- 市役所 -->
+              <div class="bg-slate-900/80 border border-slate-700 p-3 rounded-xl flex flex-col items-center justify-center text-center shadow-md">
+                <span class="text-3xl">🏛️</span>
+                <span class="text-[10px] text-slate-300 font-bold mt-1">シティ市役所</span>
+              </div>
+              <!-- 公園 -->
+              <div class="bg-emerald-900/50 border border-emerald-800 p-3 rounded-xl flex flex-col items-center justify-center text-center shadow-md">
+                <span class="text-3xl">🌳</span>
+                <span class="text-[10px] text-emerald-300 font-bold mt-1">市民野生公園</span>
+              </div>
+              
+              <!-- ★ プレイヤーのエキゾチック病院 (クリック可能＆成長する！) ★ -->
+              <button id="city-hospital-entrance-btn" class="col-span-2 bg-gradient-to-br from-emerald-500 via-teal-600 to-emerald-700 border-2 border-emerald-400 p-4 rounded-2xl flex flex-col items-center justify-center text-center shadow-2xl transition transform hover:scale-105 active:scale-95 animate-pulse-soft z-20">
+                <span id="city-hospital-emoji" class="text-5xl">🎪</span>
+                <span id="city-hospital-name-label" class="text-xs text-white font-black mt-2 tracking-wide truncate max-w-full">エキゾ3Dシティ病院</span>
+                <span class="text-[9px] bg-amber-400 text-slate-950 font-bold px-2 py-0.5 rounded-full mt-1.5 uppercase">クリックして入館</span>
+              </button>
+
+              <!-- カフェ -->
+              <div class="bg-amber-950/40 border border-amber-900/50 p-3 rounded-xl flex flex-col items-center justify-center text-center shadow-md">
+                <span class="text-3xl">☕</span>
+                <span class="text-[10px] text-amber-300 font-bold mt-1">アニマルカフェ</span>
+              </div>
+              <!-- 研究所 -->
+              <div class="bg-blue-950/40 border border-blue-900/50 p-3 rounded-xl flex flex-col items-center justify-center text-center shadow-md">
+                <span class="text-3xl">🔬</span>
+                <span class="text-[10px] text-blue-300 font-bold mt-1">エキゾ生態ラボ</span>
+              </div>
+              <!-- 川・デコ -->
+              <div class="col-span-3 bg-sky-950/40 border border-sky-800/40 rounded-xl p-2.5 flex items-center justify-center gap-2">
+                <span class="text-2xl">🌊</span>
+                <p class="text-[9px] text-sky-400 leading-tight font-medium">野生保護の清流が街を潤しています。病院から排出される水もクリーンに保ちましょう！</p>
+              </div>
+              <div class="col-span-3 bg-slate-900/40 border border-slate-800/50 rounded-xl p-2.5 flex items-center justify-center gap-2">
+                <span class="text-2xl">⚡</span>
+                <p class="text-[9px] text-slate-400 leading-tight font-medium">クリーンな発電を増やして、動物たちに優しいエコ都市を目指しましょう。</p>
+              </div>
             </div>
-            <canvas id="three-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+            <!-- 背景のお洒落な街装飾 -->
+            <div class="absolute inset-0 opacity-15 pointer-events-none select-none flex flex-wrap justify-between p-2">
+              <span class="text-7xl">🌲</span><span class="text-7xl">🏢</span><span class="text-7xl">🌲</span><span class="text-7xl">🦔</span>
+              <span class="text-7xl">🦎</span><span class="text-7xl">🌳</span><span class="text-7xl">🚗</span><span class="text-7xl">🌲</span>
+            </div>
           </div>
 
-          <!-- 触診検査結果ポップアップ -->
-          <div class="absolute bottom-4 inset-x-4 z-10 bg-slate-900/95 border border-emerald-500/30 p-3.5 rounded-xl shadow-lg backdrop-blur-xs">
+          <!-- ================= 3D 病院内部ビュー（Three.js） ================= -->
+          <div id="hospital-3d-view-container" class="w-full h-[450px] relative hidden">
+            <div id="three-loading-overlay" class="absolute inset-0 flex items-center justify-center bg-slate-900 text-slate-500 text-xs z-10">
+              3D病院診察室を読み込み中...
+            </div>
+            <canvas id="three-canvas" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- 触診検査結果ポップアップ (3Dモード時のみ有効) -->
+          <div id="clinical-examin-popup" class="absolute bottom-4 inset-x-4 z-20 bg-slate-900/95 border border-emerald-500/30 p-3.5 rounded-xl shadow-lg backdrop-blur-xs hidden">
             <div class="flex items-center gap-2 mb-1">
               <span class="text-xs bg-emerald-600 text-white font-bold px-2 py-0.5 rounded-sm">
-                🔍 診療触診ポップ
+                🔍 精密・触診スキャン
               </span>
               <span id="examined-part-title" class="text-[11px] text-slate-400 font-bold">
-                患者動物の3Dモデルを診察台で確認してください
+                動物をクリックして調べたい部位（頭・お腹・しっぽ）を触診してください
               </span>
             </div>
             <p id="examined-text-content" class="text-xs text-slate-300">
-              診察デスクに到着している患者を3Dで見渡し、調べたい部位（頭・体・尻尾）を直接クリックして精密検査してください。
+              診察デスクに到着しているエキゾチックアニマルの3Dモデルを直接クリックすると、大きく拡大されて触診が可能になります。
             </p>
           </div>
 
@@ -284,7 +346,7 @@
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 pb-4 border-b border-slate-800 mb-5">
               <div>
                 <span class="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded font-bold uppercase tracking-wider">
-                  診察中の患者 (往診)
+                  診察中の患者 (往診中)
                 </span>
                 <h3 id="current-patient-name" class="font-bold text-slate-100 text-base mt-1">
                   カイウサギ（モコちゃん・2歳）
@@ -439,7 +501,7 @@
           🏫 全国の獣医大学＆オープンキャンパス情報ナビ
         </h2>
         <p class="text-xs text-slate-400 leading-relaxed max-w-2xl">
-          エキゾチック診療を深く学べる「野生動物学」「エキゾ外来」に特化した研究機関がある主要大学のデータベースです。
+          エキゾチック診療を深く学べる「野生動物学」「エキゾ外来」に特化した研究機関がある主要大学 of データベースです。
         </p>
       </div>
 
@@ -618,9 +680,7 @@
   <!-- JAVASCRIPT GAME LOGIC -->
   <!-- ========================================================= -->
   <script>
-    // ==========================================
-    // データ初期定義
-    // ==========================================
+
     const INITIAL_ENCYCLOPEDIA = [
       {
         id: 'rabbit',
@@ -686,7 +746,7 @@
         reward: 350,
         requiredFacility: '診察台',
         points: {
-          belly: 'お腹を触診：ボコボコとガスが溜まっており、非常に硬く張っています。（最重要ポイント！）',
+          belly: 'お腹を触診：ボコボコとガスが溜まっており、非常に硬く張っています。（診察台のズームを解除するには上の「ズームアウト」を押してください）',
           head: 'お口周辺：よだれや不正咬合は見られず綺麗です。',
           tail: 'お尻周辺：下痢による汚れはありません。水分不足で非常に硬い小さな糞が見つかります。'
         }
@@ -697,7 +757,7 @@
         animalName: 'ヨツユビハリネズミ（ハリーくん・1歳）',
         symptoms: '最近、背中の針をボリボリと後ろ足でしきりに掻いています。よく見ると、針の根元の皮膚に白いフケのようなものがたくさん付着しており、部分的に針が抜けて薄くなっている場所があります。',
         modeEasyOptions: [
-          { text: '皮膚糸状菌症（真菌・カビ感染）', isCorrect: false, feedback: '真菌もフケや脱毛を起こしますが、ハリネズミにおいて激しい痒みと大量のフケを伴う場合、より一般的な外部寄生虫が疑われます。' },
+          { text: '皮膚糸状菌症（真菌・カビ感染）', isCorrect: false, feedback: '真菌もフケや脱毛を起こしますが、ハリネズミにおいて激しい痒みと大量 of フケを伴う場合、より一般的な外部寄生虫が疑われます。' },
           { text: 'ダニ症（ヒゼンダニ・ズツキダニ等の寄生）', isCorrect: true, feedback: '大正解！顕微鏡でフケを観察すると、小さなダニの体や卵が見つかります。駆虫薬（レボリューション等）の投与とケージの徹底清掃が必要です。' },
           { text: '栄養性皮膚炎', isCorrect: false, feedback: '栄養不良でも皮膚が荒れますが、痒みが強く、針が束で抜けるような急激な変化は、ダニなどの寄生虫が第一に疑われます。' }
         ],
@@ -708,7 +768,7 @@
         points: {
           belly: 'お腹：お腹側の柔らかい毛の部分に大きな皮膚異常はありません。',
           head: '耳まわり：耳のふちにもフケが固着しており、かゆそうにパタパタしています。',
-          tail: '背中の針（患部）：トゲトゲの根本に白い粉状のフケがびっしり付着しています。（最重要ポイント！）'
+          tail: '背中の針（患部）：トゲトゲの根本に白い粉状のフケがびっしり付着しています。痒そうです。'
         }
       },
       {
@@ -730,36 +790,16 @@
           head: '下顎・アゴ：下顎の骨がゴムのように異常に柔らかくなってしまっています。（最重要ポイント！）',
           tail: '尻尾：尻尾の関節も歪んで波打つような変形（MBD特有の症状）が見られます。'
         }
-      },
-      {
-        id: 4,
-        animalType: 'sugar_glider',
-        animalName: 'フクロモモンガ（ルナちゃん・1.5歳）',
-        symptoms: 'ここ数日、自分の尻尾を激しく噛み続けており、尻尾の先が傷だらけで血が滲んでいます。1頭でケージ飼育しており、飼い主さんは仕事が忙しく、最近は夜間も遊んであげられてい難い状態でした。',
-        modeEasyOptions: [
-          { text: '自傷行為（ストレス・精神要因）', isCorrect: true, feedback: '大正解。フクロモモンガは極めて社会性・社交性が高く、単独飼育による孤独や運動不足、飼育環境の退屈から、自らの体（尾や四肢など）をかじる「自傷行為（自咬）」を起こします。環境改善、ペア飼育の検討が必要です。' },
-          { text: '真菌性皮膚炎', isCorrect: false, feedback: '皮膚のかゆみで噛むこともありますが、特定部位（尾など）を激しく破壊するような行動は、強い精神的ストレスや退屈に伴う自傷であることが多々あります。' },
-          { text: 'カルシウム不足による神経痛', isCorrect: false, feedback: 'カルシウム不足は骨や運動機能に影響しますが、このように自発的に体を噛みちぎろうとする自咬行動は、環境エンリッチメント不足やストレスがダイレクトに影響します。' }
-        ],
-        correctAnswerText: '自傷行為',
-        hint: '強いストレスや寂しさから、自分自身の体を傷つけてしまう、心の病に近い「行動」です（四字熟語でも可）。',
-        reward: 1200,
-        requiredFacility: '高度手術室',
-        points: {
-          belly: 'お腹：臭腺や育児嚢（ポケット）に異常は見られません。',
-          head: '首まわり：毛並みは良いですが、ストレス行動特有 of 毛引きが少し始まっています。',
-          tail: '尻尾の先：自分の歯で噛みちぎろうとした大きな咬創（きずぐち）から出血しています。（最重要ポイント！）'
-        }
       }
     ];
 
     const BUILD_ITEMS = [
-      { id: 'desk', name: '一般診療デスク', emoji: '🩺', type: '診察', cost: 150, color: 0x3b82f6, desc: '一般エキゾチックアニマルの往診・診療（ウサギ・ハリネズミなど）に必須。' },
-      { id: 'incubator', name: '3D保温温室ハブ', emoji: '🔥', type: '温室', cost: 400, color: 0xf97316, desc: '温度管理が必要なトカゲやヘビ等の爬虫類患者を受け入れるために必要。' },
-      { id: 'surgery', name: '高度微細手術ユニット', emoji: '⚡', type: '手術', cost: 750, color: 0xef4444, desc: '非常に繊細な有袋類（フクロモモンガ）等の外科処置を行うための手術灯＆アーム。' },
-      { id: 'cage', name: '入院回復ケージ', emoji: '📦', type: '入院', cost: 200, color: 0x10b981, desc: '入院した動物たちを回復させる。設置すると【3秒ごとに 12G】の継続放置ゴールドが手に入る。' },
-      { id: 'plant', name: 'ヒーリング観葉植物', emoji: '🌿', type: 'デコ', cost: 100, color: 0x22c55e, desc: '診察室のストレスを和らげる。診察成功時の報酬ゴールドに【+5%のバフボーナス】を与える。' },
-      { id: 'solar', name: 'エコソーラー発電機', emoji: '☀️', type: 'エコ', cost: 300, color: 0xeab308, desc: '病院のクリーン電力。設置すると【3秒ごとに 20G】の完全自動ゴールドを継続生産。' }
+      { id: 'desk', name: 'ハイテク診察デスク', emoji: '🩺', type: '診察', cost: 150, color: 0x3b82f6, desc: 'ホログラム電子カルテと、点滴アーム、医療トレイが統合された精密エキゾチック診察台。' },
+      { id: 'incubator', name: 'クローズ型保温温室', emoji: '🔥', type: '温室', cost: 400, color: 0xf97316, desc: 'ガラスシリンダー内部に温度ファン、サーモセンサーを内蔵した多機能爬虫類治療ケージ。' },
+      { id: 'surgery', name: 'マルチアーム無影灯手術台', emoji: '⚡', type: '手術', cost: 750, color: 0xef4444, desc: '心電図モニター、関節調整ライトアームを複数有した高度微細手術システム。' },
+      { id: 'cage', name: 'デジタル回復ケージ', emoji: '📦', type: '入院', cost: 200, color: 0x10b981, desc: 'デジタルバイタルモニター付きの入院ケージ。設置すると【3秒ごとに 12G】の放置報酬が発生。' },
+      { id: 'plant', name: '酸素ヒーリング植物鉢', emoji: '🌿', type: 'デコ', cost: 100, color: 0x22c55e, desc: '診察室の空気と心を癒す、美しい観葉植物。診察成功時の獲得資金が【+5%】アップします。' },
+      { id: 'solar', name: 'エコ蓄電ソーラーパネル', emoji: '☀️', type: 'エコ', cost: 300, color: 0xeab308, desc: '非常用蓄電池と可動式パネルをセットにした発電機。設置すると【3秒ごとに 20G】の完全放置不労収入。' }
     ];
 
     const INITIAL_CLINICAL_BOARD = [
@@ -772,33 +812,7 @@
         level: 'open',
         content: '最近デグー（1.5歳齢、オス）の多飲多尿で来院。尿糖陽性、血糖値320mg/dL。デグーは単糖類の代謝能力が低く、糖尿病になりやすい種です。おやつとして与えられていた果物やエン麦を完全カットし、チモシー主体の食生活に戻したところ、血糖値が180mg/dL付近まで安定してきました。初期であれば食事療法のみでコントロールが可能な好例です。',
         comments: [
-          { sender: '中高生（ゆうと）', text: 'デグーはお砂糖を分解するのが苦手なんですね！勉強になります。', date: '2026-06-02' },
-          { sender: '鈴木獣医師', text: 'ゆうとさん、その通りです。彼らの進化の歴史（アンデス山脈の厳しい環境）が関係しているんですよ。', date: '2026-06-02' }
-        ]
-      },
-      {
-        id: 2,
-        title: '【交流型】フェレットのインスリノーマ（低血糖）緊急処置',
-        author: '佐藤どうぶつ病院（院長）',
-        date: '2026-06-05',
-        category: 'インスリノーマ/フェレット',
-        level: 'active',
-        content: 'フェレットの4歳以降で多発するインスリノーマ（膵臓ベータ細胞腫瘍）の症例。突然の虚脱、よだれ、後ろ足のふらつき（低血糖発作）で夜間搬送されました。緊急措置として50%ブドウ糖液の静脈投与（緩徐に）を行い、血糖値を35mg/dLから85mg/dLまで上昇させ回復。慢性管理としてプレドニゾロンの投与を開始しました。',
-        comments: [
-          { sender: '中高生（みく）', text: 'なぜインスリンが出すぎてしまうのですか？', date: '2026-06-06' },
-          { sender: '佐藤どうぶつ病院', text: 'みくさん、フェレットのインスリノーマの原因は正確には未解明ですが、幼少期の高炭水化物食が膵臓に負担をかけると考えられています。', date: '2026-06-06' }
-        ]
-      },
-      {
-        id: 3,
-        title: '【獣医師限定】ヨウムの羽むしり症に対する向精神薬の処方検討',
-        author: '林鳥類クリニック（林 先生）',
-        date: '2026-06-08',
-        category: '精神疾患/ヨウム',
-        level: 'closed',
-        content: '【※先生方のみ閲覧可】20歳のヨウム。同居個体の死亡をきっかけに重度の自己抜羽（胸部・翼下）を開始。エリザベスカラーは極度のパニックを起こすため装着不可。環境エンリッチメント（フォージング等）は試し尽くすも改善せず。アミトリプチリン（1-2mg/kg BID）またはクロミプラミンの導入を検討していますが、鳥類での長期投与における副作用や成功例について、先生方のご意見を頂戴できますでしょうか。',
-        comments: [
-          { sender: '山田エキゾ獣医（副院長）', text: '林先生、お疲れ様です。当院では15歳のヨウムでクロミプラミン（0.75mg/kg BID）を使用した例があります。投与開始後3週間で抜羽の頻度が半減、嗜眠（眠気）が初期にやや見られましたが、1週間で耐性がつきました。', date: '2026-06-09' }
+          { sender: '中高生（ゆうと）', text: 'デグーはお砂糖を分解するのが苦手なんですね！勉強になります。', date: '2026-06-02' }
         ]
       }
     ];
@@ -881,17 +895,13 @@
     let gameGold = 1200;
     let hospitalName = 'エキゾ3Dシティ病院';
     let gameSolvedCount = 0;
-    
-    // 7x7 グリッドマップ
-    let gridMap = [
-      ['desk', 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 'plant', 'solar'],
-    ];
+    let expansionLevel = 1; // Lv.1 = 5x5, Lv.2 = 7x7, Lv.3 = 9x9
+
+    // グリッドマップ (初期段階は 5x5 として描画、増築により拡張)
+    let gridMap = Array.from({length: 9}, () => Array(9).fill(0));
+    // デフォルト設置
+    gridMap[2][2] = 'desk';
+    gridMap[4][4] = 'plant';
 
     let activeTool = 'select'; // 'select' | 'build' | 'demolish'
     let selectedBuildItem = BUILD_ITEMS[0];
@@ -906,7 +916,14 @@
     let examinedPart = null;
     let examinedText = '';
 
-    // プラットフォーム上の変更可能データ
+    // 現在の表示画面ステート
+    let activeViewMode = 'city'; // 'city' (2D街マップ) | 'hospital' (3D病院内部)
+
+    // ズームイン管理フラグ
+    let isZoomed = false;
+    let targetCameraPos = new THREE.Vector3();
+    let targetLookAt = new THREE.Vector3();
+
     let encyclopedia = [...INITIAL_ENCYCLOPEDIA];
     let selectedAnimalId = 'rabbit';
     let memos = {
@@ -920,72 +937,121 @@
     let qaThreads = [...INITIAL_QA_THREADS];
     let selectedThreadId = 1;
 
-    // ThreeJS 読み込み確認
-    let threeLoaded = false;
 
-    // ==========================================
-    // カスタム通知機能（トースト通知）
-    // ==========================================
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      toast.className = `p-3 rounded-xl text-xs font-bold text-white shadow-lg flex items-center gap-2 pointer-events-auto transform transition duration-300 translate-y-2 opacity-0`;
-      
-      if (type === 'success') {
-        toast.className += ' bg-emerald-600 border border-emerald-500';
-      } else if (type === 'error') {
-        toast.className += ' bg-rose-600 border border-rose-500';
-      } else if (type === 'info') {
-        toast.className += ' bg-slate-800 border border-slate-700';
-      } else if (type === 'warning') {
-        toast.className += ' bg-amber-500 border border-amber-400 text-slate-900';
+    // 2D 街並みの病院アイコン・テキストなどを更新する
+    function update2DCityHospitalUI() {
+      const emojiEl = document.getElementById('city-hospital-emoji');
+      const nameLabel = document.getElementById('city-hospital-name-label');
+      const badgeEl = document.getElementById('hospital-level-type');
+      const badgeExp = document.getElementById('hospital-expansion-badge');
+      const costEl = document.getElementById('expansion-cost-text');
+
+      // 名前の動的反映
+      nameLabel.innerText = hospitalName;
+
+      if (expansionLevel === 1) {
+        emojiEl.innerText = '🎪';
+        badgeEl.innerText = '病院形態: 簡易テント';
+        badgeExp.innerText = '増築段階: Lv.1 (5x5)';
+        costEl.innerText = '1000 G';
+      } else if (expansionLevel === 2) {
+        emojiEl.innerText = '🏥';
+        badgeEl.innerText = '病院形態: 木造クリニック';
+        badgeExp.innerText = '増築段階: Lv.2 (7x7)';
+        costEl.innerText = '2500 G';
+      } else if (expansionLevel === 3) {
+        emojiEl.innerText = '🏢';
+        badgeEl.innerText = '病院形態: 先進医療センター';
+        badgeExp.innerText = '増築段階: Lv.3 (9x9最大)';
+        costEl.innerText = '増築上限';
+      }
+    }
+
+    // 画面切り替え制御
+    function switchViewMode(mode) {
+      activeViewMode = mode;
+      const cityView = document.getElementById('city-view-container');
+      const h3dView = document.getElementById('hospital-3d-view-container');
+      const buildMenu = document.getElementById('build-menu-card');
+      const viewTag = document.getElementById('current-view-tag');
+      const instruct = document.getElementById('view-instruction-text');
+      const backBtn = document.getElementById('back-to-city-btn');
+      const clinicalPopup = document.getElementById('clinical-examin-popup');
+
+      if (mode === 'city') {
+        cityView.classList.remove('hidden');
+        h3dView.classList.add('hidden');
+        buildMenu.classList.add('opacity-40', 'pointer-events-none');
+        viewTag.innerText = '🗺️ 2D シムシティ街並み';
+        instruct.innerText = '自分の動物病院をクリックして、精巧な3D内部を開こう！';
+        backBtn.classList.add('hidden');
+        clinicalPopup.classList.add('hidden');
+        
+        // ズーム初期化
+        isZoomed = false;
+        document.getElementById('camera-reset-btn').classList.add('hidden');
+      } else {
+        cityView.classList.add('hidden');
+        h3dView.classList.remove('hidden');
+        buildMenu.classList.remove('opacity-40', 'pointer-events-none');
+        viewTag.innerText = '🔬 3D病院 内部ハイテク開発';
+        instruct.innerText = '設備の建設や、往診に来た患者動物をクリックして触診しよう！';
+        backBtn.classList.remove('hidden');
+        clinicalPopup.classList.remove('hidden');
+
+        // Three.js 描画再起動・リサイズ
+        setTimeout(() => {
+          if (gridEngine.renderer) {
+            const canvas = document.getElementById('three-canvas');
+            gridEngine.renderer.setSize(canvas.clientWidth, canvas.clientHeight || 450);
+            gridEngine.buildMap();
+          }
+        }, 80);
+      }
+    }
+
+    // 増築を実行
+    document.getElementById('expansion-btn').addEventListener('click', () => {
+      let cost = expansionLevel === 1 ? 1000 : expansionLevel === 2 ? 2500 : 0;
+      if (cost === 0) {
+        showToast('既に最大の増築段階（Lv.3）に達しています！', 'warning');
+        return;
       }
 
-      toast.innerHTML = `
-        <span>${type === 'success' ? '🎉' : type === 'error' ? '❌' : type === 'warning' ? '⚠️' : 'ℹ️'}</span>
-        <span>${message}</span>
-      `;
-      
-      container.appendChild(toast);
-      
-      // アニメーション適用
-      setTimeout(() => {
-        toast.classList.remove('translate-y-2', 'opacity-0');
-      }, 50);
+      if (gameGold < cost) {
+        showToast(`増築に必要なゴールド（${cost} G）が不足しています！診療で稼ぎましょう。`, 'error');
+        return;
+      }
 
-      // 自動消滅
-      setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-[-10px]');
-        setTimeout(() => toast.remove(), 300);
-      }, 4000);
-    }
-
-    // ==========================================
-    // カスタム確認ダイアログ (Custom Confirm)
-    // ==========================================
-    let confirmCallback = null;
-    function showConfirm(title, message, callback) {
-      document.getElementById('confirm-title').innerText = title;
-      document.getElementById('confirm-message').innerText = message;
-      document.getElementById('confirm-modal').classList.remove('hidden');
-      confirmCallback = callback;
-    }
-
-    document.getElementById('confirm-cancel').addEventListener('click', () => {
-      document.getElementById('confirm-modal').classList.add('hidden');
-      confirmCallback = null;
+      showConfirm(
+        '敷地増築の実行',
+        `資金を ${cost}G 消費して病院をアップグレードしますか？3D内部グリッドが広がり、自動不労バフも強化されます！`,
+        () => {
+          gameGold -= cost;
+          expansionLevel += 1;
+          showToast('病院の増築に成功しました！外観が進化し、３D内部敷地面積が拡大しました！', 'success');
+          
+          update2DCityHospitalUI();
+          updateDashboard();
+          if (activeViewMode === 'hospital') {
+            gridEngine.buildMap();
+          }
+        }
+      );
     });
 
-    document.getElementById('confirm-ok').addEventListener('click', () => {
-      document.getElementById('confirm-modal').classList.add('hidden');
-      if (confirmCallback) confirmCallback();
-      confirmCallback = null;
+    // 街マップの動物病院入り口ボタン
+    document.getElementById('city-hospital-entrance-btn').addEventListener('click', () => {
+      switchViewMode('hospital');
+      showToast('3D病院診察室の扉を開けました。', 'info');
+    });
+
+    // 戻るボタン
+    document.getElementById('back-to-city-btn').addEventListener('click', () => {
+      switchViewMode('city');
     });
 
 
-    // ==========================================
-    // Three.js シーン管理クラス (3D Grid Engine)
-    // ==========================================
     class ThreeGridEngine {
       constructor() {
         this.canvas = document.getElementById('three-canvas');
@@ -1000,9 +1066,9 @@
         this.animationFrameId = null;
         this.clock = new THREE.Clock();
 
-        this.cameraAngleTheta = Math.PI / 4;
-        this.cameraAnglePhi = Math.PI / 3;
-        this.cameraRadius = 14;
+        this.cameraAngleTheta = Math.PI / 4.5;
+        this.cameraAnglePhi = Math.PI / 3.2;
+        this.cameraRadius = 15;
         this.isDragging = false;
         this.dragStartPos = { x: 0, y: 0 };
       }
@@ -1020,37 +1086,36 @@
 
         // シーン
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color('#0f172a'); // サイバーダークブルー
+        this.scene.background = new THREE.Color('#0b0f19'); // 宇宙サイバー感あふれるダーク
 
         // カメラ
-        this.camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+        this.camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
         this.updateCameraPosition();
 
         // 照明
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
         this.scene.add(ambientLight);
 
-        const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
-        dirLight.position.set(10, 15, 8);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+        dirLight.position.set(15, 20, 10);
         dirLight.castShadow = true;
-        dirLight.shadow.mapSize.width = 1024;
-        dirLight.shadow.mapSize.height = 1024;
         this.scene.add(dirLight);
 
-        const bluePointLight = new THREE.PointLight(0x06b6d4, 1.2, 15);
-        bluePointLight.position.set(-4, 4, -4);
-        this.scene.add(bluePointLight);
+        // サイバーネオンライト
+        const pointLight1 = new THREE.PointLight(0x00f5ff, 1.5, 20);
+        pointLight1.position.set(-6, 5, -6);
+        this.scene.add(pointLight1);
 
-        const greenPointLight = new THREE.PointLight(0x10b981, 1.0, 15);
-        greenPointLight.position.set(4, 4, 4);
-        this.scene.add(greenPointLight);
+        const pointLight2 = new THREE.PointLight(0x39ff14, 1.2, 20);
+        pointLight2.position.set(6, 4, 6);
+        this.scene.add(pointLight2);
 
         // プレビューメッシュ
-        const previewGeo = new THREE.BoxGeometry(1.32, 0.6, 1.32);
+        const previewGeo = new THREE.BoxGeometry(1.32, 0.4, 1.32);
         const previewMat = new THREE.MeshStandardMaterial({
-          color: 0x22c55e,
+          color: 0x10b981,
           transparent: true,
-          opacity: 0.4
+          opacity: 0.5
         });
         this.hoverPreview = new THREE.Mesh(previewGeo, previewMat);
         this.hoverPreview.visible = false;
@@ -1064,6 +1129,7 @@
       }
 
       updateCameraPosition() {
+        if (isZoomed) return; // ズームイン中は自動追従しない
         this.camera.position.x = this.cameraRadius * Math.sin(this.cameraAnglePhi) * Math.sin(this.cameraAngleTheta);
         this.camera.position.z = this.cameraRadius * Math.sin(this.cameraAnglePhi) * Math.cos(this.cameraAngleTheta);
         this.camera.position.y = this.cameraRadius * Math.cos(this.cameraAnglePhi);
@@ -1071,33 +1137,41 @@
       }
 
       buildMap() {
-        // 古いオブジェクトのクリーンアップ
+        // オブジェクト再構築
         this.buildableCells.forEach(cell => this.scene.remove(cell));
         this.buildableCells = [];
-        if (this.patientGroup) this.scene.remove(this.patientGroup);
-        this.patientGroup = null;
+        
+        // 既存のすべての装飾グループ・設備グループを消去
+        const toRemove = [];
+        this.scene.traverse(child => {
+          if (child !== this.scene && child !== this.camera && child !== this.hoverPreview && !child.isLight) {
+            toRemove.push(child);
+          }
+        });
+        toRemove.forEach(obj => this.scene.remove(obj));
 
-        // グリッドマップの構築
-        const gridSize = 7;
+        // 増築段階に応じたグリッドサイズの調整
+        const gridSize = expansionLevel === 1 ? 5 : expansionLevel === 2 ? 7 : 9;
         const cellSize = 1.4;
         const halfGrid = (gridSize * cellSize) / 2;
 
+        // グリッド床の構築
         for (let r = 0; r < gridSize; r++) {
           for (let c = 0; c < gridSize; c++) {
             const x = c * cellSize - halfGrid + cellSize / 2;
             const z = r * cellSize - halfGrid + cellSize / 2;
 
-            // 地面ベース
-            const baseGeo = new THREE.BoxGeometry(cellSize - 0.08, 0.15, cellSize - 0.08);
+            const baseGeo = new THREE.BoxGeometry(cellSize - 0.06, 0.12, cellSize - 0.06);
             const cellType = gridMap[r][c];
 
-            let color = 0x1e293b;
-            if ((r + c) % 2 === 0) color = 0x334155;
+            // サイバー近未来テイスト床カラー
+            let color = 0x111827; 
+            if ((r + c) % 2 === 0) color = 0x1f2937;
 
             const baseMat = new THREE.MeshStandardMaterial({
               color: color,
-              roughness: 0.6,
-              metalness: 0.2
+              roughness: 0.4,
+              metalness: 0.3
             });
             const baseMesh = new THREE.Mesh(baseGeo, baseMat);
             baseMesh.position.set(x, 0, z);
@@ -1106,135 +1180,202 @@
             this.scene.add(baseMesh);
             this.buildableCells.push(baseMesh);
 
-            // 設備構築
+            // ==========================================
+            // 【超リアル家具のモデリング（ポリゴン重ね）】
+            // ==========================================
             if (cellType && cellType !== 0) {
               const itemConfig = BUILD_ITEMS.find(item => item.id === cellType);
-              const blockColor = itemConfig ? itemConfig.color : 0x64748b;
-              const buildingGroup = new THREE.Group();
-              buildingGroup.position.set(x, 0.08, z);
+              const blockColor = itemConfig ? itemConfig.color : 0x475569;
+              
+              const group = new THREE.Group();
+              group.position.set(x, 0.06, z);
 
               if (cellType === 'desk') {
-                const deskTop = new THREE.Mesh(
-                  new THREE.BoxGeometry(cellSize - 0.2, 0.1, cellSize - 0.4),
-                  new THREE.MeshStandardMaterial({ color: blockColor, roughness: 0.3 })
-                );
-                deskTop.position.y = 0.55;
-                buildingGroup.add(deskTop);
+                // ◆ リアル診察デスク
+                const metalMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.1 });
+                const woodMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.2, metalness: 0.5 });
+                
+                const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.9), woodMat);
+                tableTop.position.y = 0.5;
+                group.add(tableTop);
 
-                const legGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.5);
-                const legMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
-                const offsets = [[-0.4, -0.2], [0.4, -0.2], [-0.4, 0.2], [0.4, 0.2]];
-                offsets.forEach(([ox, oz]) => {
-                  const leg = new THREE.Mesh(legGeo, legMat);
-                  leg.position.set(ox * (cellSize - 0.2), 0.25, oz * (cellSize - 0.4));
-                  buildingGroup.add(leg);
-                });
+                const leg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5), metalMat);
+                leg1.position.set(-0.5, 0.25, -0.35);
+                group.add(leg1);
+                const leg2 = leg1.clone(); leg2.position.set(0.5, 0.25, -0.35); group.add(leg2);
+                const leg3 = leg1.clone(); leg3.position.set(-0.5, 0.25, 0.35); group.add(leg3);
+                const leg4 = leg1.clone(); leg4.position.set(0.5, 0.25, 0.35); group.add(leg4);
 
-                const bunnyDeco = new THREE.Mesh(
-                  new THREE.BoxGeometry(0.3, 0.2, 0.3),
-                  new THREE.MeshStandardMaterial({ color: 0xf8fafc })
-                );
-                bunnyDeco.position.set(0.1, 0.1, 0.2);
-                buildingGroup.add(bunnyDeco);
+                // デスク上の「ホログラム電子カルテ」
+                const screenMat = new THREE.MeshStandardMaterial({ color: 0x00ffff, emissive: 0x00ffff, emissiveIntensity: 0.8 });
+                const hologram = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.02), screenMat);
+                hologram.position.set(-0.3, 0.65, -0.1);
+                hologram.rotation.y = 0.3;
+                hologram.rotation.x = -0.1;
+                group.add(hologram);
+
+                // 医療用ステンレス製トレイとピンセット
+                const tray = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.02, 0.15), metalMat);
+                tray.position.set(0.3, 0.55, 0.15);
+                group.add(tray);
+
+                // 点滴スタンド
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.1), metalMat);
+                pole.position.set(0.4, 0.6, -0.3);
+                group.add(pole);
+
+                const dripBag = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.06), new THREE.MeshStandardMaterial({ color: 0xddf4ff, transparent: true, opacity: 0.7 }));
+                dripBag.position.set(0.4, 1.1, -0.3);
+                group.add(dripBag);
 
               } else if (cellType === 'incubator') {
-                const frame = new THREE.Mesh(
-                  new THREE.BoxGeometry(cellSize - 0.3, 0.9, cellSize - 0.3),
-                  new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.2 })
-                );
-                frame.position.y = 0.45;
-                buildingGroup.add(frame);
+                // ◆ リアル保温温室
+                const baseMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
+                const cylinderMat = new THREE.MeshStandardMaterial({ color: 0xf97316, transparent: true, opacity: 0.45, roughness: 0.1 });
+                
+                const cabinet = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.4, 1.1), baseMat);
+                cabinet.position.y = 0.2;
+                group.add(cabinet);
 
-                const glass = new THREE.Mesh(
-                  new THREE.BoxGeometry(cellSize - 0.4, 0.5, cellSize - 0.4),
-                  new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xf97316, emissiveIntensity: 0.6 })
-                );
-                glass.position.y = 0.45;
-                buildingGroup.add(glass);
+                const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.7, 16), cylinderMat);
+                dome.position.y = 0.75;
+                group.add(dome);
+
+                const screen = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 0.05), new THREE.MeshStandardMaterial({ color: 0xff4500, emissive: 0xff4500, emissiveIntensity: 1 }));
+                screen.position.set(0, 0.3, 0.5);
+                group.add(screen);
+
+                const fanHeader = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.1, 8), baseMat);
+                fanHeader.position.y = 1.15;
+                group.add(fanHeader);
 
               } else if (cellType === 'surgery') {
-                const base = new THREE.Mesh(
-                  new THREE.CylinderGeometry(0.3, 0.35, 0.2, 8),
-                  new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.9 })
-                );
-                base.position.y = 0.1;
-                buildingGroup.add(base);
-
-                const pillar = new THREE.Mesh(
-                  new THREE.CylinderGeometry(0.06, 0.06, 0.9),
-                  new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8 })
-                );
-                pillar.position.set(-0.25, 0.45, -0.25);
-                buildingGroup.add(pillar);
-
-                const lightDome = new THREE.Mesh(
-                  new THREE.CylinderGeometry(0.4, 0.4, 0.1, 8),
-                  new THREE.MeshStandardMaterial({ color: blockColor, roughness: 0.2 })
-                );
-                lightDome.position.set(0.1, 0.9, 0.1);
+                // ◆ リアル手術ユニット
+                const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.9, roughness: 0.2 });
+                const bedMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6 });
                 
-                const surgeryLED = new THREE.Mesh(
-                  new THREE.CylinderGeometry(0.35, 0.35, 0.02, 8),
-                  new THREE.MeshBasicMaterial({ color: 0x06b6d4 })
-                );
-                surgeryLED.position.y = -0.05;
-                lightDome.add(surgeryLED);
-                buildingGroup.add(lightDome);
+                const bottom = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.45, 0.1, 10), darkMetal);
+                bottom.position.y = 0.05;
+                group.add(bottom);
+
+                const centerPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.5), darkMetal);
+                centerPillar.position.y = 0.3;
+                group.add(centerPillar);
+
+                const surgicalBed = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.5), bedMat);
+                surgicalBed.position.y = 0.55;
+                group.add(surgicalBed);
+
+                const monitorStand = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.0), darkMetal);
+                monitorStand.position.set(-0.5, 0.5, -0.3);
+                group.add(monitorStand);
+
+                const ecgBox = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.2, 0.15), darkMetal);
+                ecgBox.position.set(-0.5, 1.0, -0.3);
+                group.add(ecgBox);
+
+                const ecgScreen = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.02), new THREE.MeshStandardMaterial({ color: 0x39ff14, emissive: 0x39ff14, emissiveIntensity: 0.8 }));
+                ecgScreen.position.set(-0.5, 1.0, -0.21);
+                group.add(ecgScreen);
+
+                const lightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.8), darkMetal);
+                lightArm.position.set(0.3, 0.9, 0);
+                lightArm.rotation.z = -0.5;
+                group.add(lightArm);
+
+                const domeLight = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), darkMetal);
+                domeLight.position.set(0.1, 1.3, 0);
+                group.add(domeLight);
+
+                const glowLens = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.02), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+                glowLens.position.set(0.1, 1.25, 0);
+                domeLight.add(glowLens);
 
               } else if (cellType === 'cage') {
-                const outer = new THREE.Mesh(
-                  new THREE.BoxGeometry(cellSize - 0.3, 0.65, cellSize - 0.3),
-                  new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
-                );
-                outer.position.y = 0.325;
-                buildingGroup.add(outer);
+                // ◆ リアル回復ケージ
+                const shellMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
+                const steelMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9 });
 
-                const indicator = new THREE.Mesh(
-                  new THREE.BoxGeometry(0.1, 0.1, cellSize - 0.25),
-                  new THREE.MeshBasicMaterial({ color: 0x10b981 })
-                );
-                indicator.position.set((cellSize - 0.35)/2, 0.5, 0);
-                buildingGroup.add(indicator);
+                const cageBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.8, 1.0), shellMat);
+                cageBody.position.y = 0.4;
+                group.add(cageBody);
+
+                // スリット（仕切り）
+                for (let i = -0.4; i <= 0.4; i += 0.2) {
+                  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.76), steelMat);
+                  bar.position.set(0.48, 0.4, i);
+                  group.add(bar);
+                }
+
+                const digit = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.06, 0.05), new THREE.MeshStandardMaterial({ color: 0x00ffcc, emissive: 0x00ffcc, emissiveIntensity: 0.8 }));
+                digit.position.set(0, 0.72, 0.49);
+                group.add(digit);
 
               } else if (cellType === 'plant') {
-                const pot = new THREE.Mesh(
-                  new THREE.CylinderGeometry(0.2, 0.14, 0.3, 8),
-                  new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 })
-                );
-                pot.position.y = 0.15;
-                buildingGroup.add(pot);
+                // ◆ リアル酸素観葉植物
+                const potMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.8 });
+                const earthMat = new THREE.MeshStandardMaterial({ color: 0x27190f, roughness: 1.0 });
+                const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.7 });
 
-                const leaf1 = new THREE.Mesh(
-                  new THREE.SphereGeometry(0.3, 6, 6),
-                  new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.9 })
-                );
-                leaf1.position.set(0, 0.45, 0);
-                leaf1.scale.set(1, 1.5, 1);
-                buildingGroup.add(leaf1);
+                const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.18, 0.3, 8), potMat);
+                pot.position.y = 0.15;
+                group.add(pot);
+
+                const earth = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.02), earthMat);
+                earth.position.y = 0.29;
+                group.add(earth);
+
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.5), potMat);
+                trunk.position.y = 0.5;
+                group.add(trunk);
+
+                const stem1 = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 6), leafMat);
+                stem1.scale.set(1.5, 0.8, 0.8);
+                stem1.position.set(0.1, 0.65, 0.1);
+                group.add(stem1);
+
+                const stem2 = stem1.clone();
+                stem2.position.set(-0.15, 0.8, -0.05);
+                stem2.scale.set(1.1, 0.7, 1.2);
+                group.add(stem2);
+
+                const stem3 = stem1.clone();
+                stem3.position.set(0, 0.9, 0.15);
+                stem3.scale.set(0.8, 0.9, 0.8);
+                group.add(stem3);
 
               } else if (cellType === 'solar') {
-                const frame = new THREE.Mesh(
-                  new THREE.BoxGeometry(cellSize - 0.3, 0.15, cellSize - 0.3),
-                  new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8 })
-                );
-                frame.position.y = 0.075;
-                buildingGroup.add(frame);
+                // ◆ リアルエコ蓄電ソーラー
+                const solarMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, metalness: 0.9, roughness: 0.05 });
+                const frameMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8 });
 
-                const panel = new THREE.Mesh(
-                  new THREE.BoxGeometry(cellSize - 0.4, 0.05, cellSize - 0.4),
-                  new THREE.MeshStandardMaterial({ color: 0x1e3a8a, metalness: 0.9, roughness: 0.1 })
-                );
-                panel.position.set(0, 0.2, 0);
-                panel.rotation.x = 0.25;
-                buildingGroup.add(panel);
+                const batteryBox = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.35, 0.9), frameMat);
+                batteryBox.position.y = 0.175;
+                group.add(batteryBox);
+
+                const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4), frameMat);
+                arm.position.set(0, 0.45, 0);
+                group.add(arm);
+
+                const panel = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.8), solarMat);
+                panel.position.set(0, 0.6, 0);
+                panel.rotation.x = 0.4;
+                group.add(panel);
+
+                const gridLine = new THREE.Mesh(new THREE.BoxGeometry(1.21, 0.052, 0.02), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+                gridLine.position.set(0, 0.6, 0);
+                gridLine.rotation.x = 0.4;
+                group.add(gridLine);
               }
 
-              this.scene.add(buildingGroup);
+              this.scene.add(group);
             }
           }
         }
 
-        // 机の上に載せるエキゾ患者の3Dレンダリング
+        // ==========================================
+        // 【往診中のリアルエキゾ動物患者の表示】
+        // ==========================================
         let activeDeskPos = null;
         for (let r = 0; r < gridSize; r++) {
           for (let c = 0; c < gridSize; c++) {
@@ -1256,7 +1397,7 @@
 
         if (activeDeskPos && isReadyToTreat) {
           this.patientGroup = new THREE.Group();
-          this.patientGroup.position.set(activeDeskPos.x, 0.65, activeDeskPos.z);
+          this.patientGroup.position.set(activeDeskPos.x, 0.62, activeDeskPos.z);
           this.scene.add(this.patientGroup);
 
           const animalMeshGroup = new THREE.Group();
@@ -1264,22 +1405,35 @@
 
           if (currentCase.animalType === 'rabbit') {
             const white = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 });
+            
             const body = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 0.5), white);
             body.position.y = 0.125;
             body.userData = { part: 'belly' };
             animalMeshGroup.add(body);
 
-            const ear = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.25, 0.1), white);
-            ear.position.set(0.08, 0.35, 0.15);
-            ear.userData = { part: 'head' };
-            animalMeshGroup.add(ear);
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), white);
+            head.position.set(0, 0.23, 0.2);
+            head.userData = { part: 'head' };
+            animalMeshGroup.add(head);
 
-            const earR = ear.clone();
-            earR.position.x = -0.08;
+            const earL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.25, 0.03), white);
+            earL.position.set(0.07, 0.35, 0.15);
+            earL.userData = { part: 'head' };
+            animalMeshGroup.add(earL);
+
+            const earR = earL.clone();
+            earR.position.x = -0.07;
             animalMeshGroup.add(earR);
+
+            const tail = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), white);
+            tail.position.set(0, 0.1, -0.26);
+            tail.userData = { part: 'tail' };
+            animalMeshGroup.add(tail);
+
           } else if (currentCase.animalType === 'hedgehog') {
             const skin = new THREE.MeshStandardMaterial({ color: 0xfed7aa, roughness: 0.8 });
             const brownSpikes = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 });
+            
             const body = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.4), brownSpikes);
             body.position.y = 0.11;
             body.userData = { part: 'tail' };
@@ -1289,23 +1443,29 @@
             face.position.set(0, 0.08, 0.22);
             face.userData = { part: 'head' };
             animalMeshGroup.add(face);
+
+            const belly = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.35), skin);
+            belly.position.set(0, 0.02, 0);
+            belly.userData = { part: 'belly' };
+            animalMeshGroup.add(belly);
+
           } else if (currentCase.animalType === 'bearded_dragon') {
-            const green = new THREE.MeshStandardMaterial({ color: 0xa1a1aa, roughness: 0.9 });
-            const lizard = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.6), green);
-            lizard.position.y = 0.05;
-            lizard.userData = { part: 'tail' };
+            const green = new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.9 });
+
+            const lizard = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 0.55), green);
+            lizard.position.y = 0.04;
+            lizard.userData = { part: 'belly' };
             animalMeshGroup.add(lizard);
 
-            const head = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.18), green);
-            head.position.set(0, 0.08, 0.32);
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.18), green);
+            head.position.set(0, 0.06, 0.32);
             head.userData = { part: 'head' };
             animalMeshGroup.add(head);
-          } else {
-            const grey = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 });
-            const squirrel = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.2, 0.45), grey);
-            squirrel.position.y = 0.1;
-            squirrel.userData = { part: 'tail' };
-            animalMeshGroup.add(squirrel);
+
+            const tail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.4), green);
+            tail.position.set(0, 0.02, -0.4);
+            tail.userData = { part: 'tail' };
+            animalMeshGroup.add(tail);
           }
         }
       }
@@ -1323,7 +1483,7 @@
           this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
           this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
-          if (this.isDragging) {
+          if (this.isDragging && !isZoomed) {
             const dx = e.clientX - this.dragStartPos.x;
             const dy = e.clientY - this.dragStartPos.y;
             this.cameraAngleTheta -= dx * 0.005;
@@ -1333,8 +1493,7 @@
             return;
           }
 
-          // プレビューの位置制御
-          if (activeTool === 'build' || activeTool === 'demolish') {
+          if ((activeTool === 'build' || activeTool === 'demolish') && !isZoomed) {
             this.raycaster.setFromCamera(this.mouse, this.camera);
             const intersects = this.raycaster.intersectObjects(this.buildableCells);
 
@@ -1343,14 +1502,14 @@
               const { row, col } = cell.userData;
               const currentCellType = gridMap[row][col];
 
-              this.hoverPreview.position.set(cell.position.x, 0.35, cell.position.z);
+              this.hoverPreview.position.set(cell.position.x, 0.25, cell.position.z);
               this.hoverPreview.visible = true;
 
               if (activeTool === 'demolish') {
                 this.hoverPreview.material.color.setHex(currentCellType !== 0 ? 0xef4444 : 0x64748b);
               } else {
                 const canBuild = currentCellType === 0 && gameGold >= selectedBuildItem.cost;
-                this.hoverPreview.material.color.setHex(canBuild ? 0x22c55e : 0xef4444);
+                this.hoverPreview.material.color.setHex(canBuild ? 0x10b981 : 0xef4444);
               }
             } else {
               this.hoverPreview.visible = false;
@@ -1373,76 +1532,79 @@
 
           this.raycaster.setFromCamera(this.mouse, this.camera);
           
-          // 1. 動物の部位クリック（精密触診）
           if (activeTool === 'select' && this.patientGroup) {
             const meshes = [];
             this.patientGroup.traverse(child => {
-              if (child.isMesh && child.userData.part) {
+              if (child.isMesh) {
                 meshes.push(child);
               }
             });
             const patientIntersects = this.raycaster.intersectObjects(meshes);
             if (patientIntersects.length > 0) {
-              const selectedPart = patientIntersects[0].object.userData.part;
+              const worldPos = new THREE.Vector3();
+              this.patientGroup.getWorldPosition(worldPos);
+
+              targetCameraPos.set(worldPos.x, worldPos.y + 0.65, worldPos.z + 1.25);
+              targetLookAt.set(worldPos.x, worldPos.y + 0.1, worldPos.z);
+              
+              isZoomed = true;
+              document.getElementById('camera-reset-btn').classList.remove('hidden');
+
+              let hitMesh = patientIntersects[0].object;
+              let part = hitMesh.userData.part || 'belly';
+
               const currentCase = GAME_CASES[activeCaseIndex];
-              examinedPart = selectedPart;
-              examinedText = currentCase.points[selectedPart] || '特に異常は見られません。';
+              examinedPart = part;
+              examinedText = currentCase.points[part] || '綺麗で異常はありません。';
               updateExaminedUI();
-              showToast(`${selectedPart === 'head' ? '頭部' : selectedPart === 'belly' ? '腹部' : '背面/尾部'}の診察結果を取得しました。`, 'info');
+              showToast(`${part === 'head' ? '頭部' : part === 'belly' ? '腹部' : '背中・尻尾'}を拡大検診しました。`, 'success');
               return;
             }
           }
 
-          // 2. 地面・グリッドのクリック（建築、撤去）
-          const intersects = this.raycaster.intersectObjects(this.buildableCells);
+          if (!isZoomed) {
+            const intersects = this.raycaster.intersectObjects(this.buildableCells);
 
-          if (intersects.length > 0) {
-            const cell = intersects[0].object;
-            const { row, col } = cell.userData;
-            const currentCellType = gridMap[row][col];
+            if (intersects.length > 0) {
+              const cell = intersects[0].object;
+              const { row, col } = cell.userData;
+              const currentCellType = gridMap[row][col];
 
-            if (activeTool === 'build') {
-              if (currentCellType !== 0) {
-                showToast('その場所には既に設備があります！まずは撤去してください。', 'error');
-                return;
-              }
-              if (gameGold < selectedBuildItem.cost) {
-                showToast('ゴールドが不足しているため建設できません！', 'error');
-                return;
-              }
-
-              // 建築完了処理
-              gridMap[row][col] = selectedBuildItem.id;
-              gameGold -= selectedBuildItem.cost;
-              
-              if (selectedBuildItem.id === 'incubator') unlockAnimal('bearded_dragon');
-              if (selectedBuildItem.id === 'surgery') unlockAnimal('sugar_glider');
-
-              showToast(`「${selectedBuildItem.name}」を建設しました！`, 'success');
-              updateDashboard();
-              this.buildMap();
-
-            } else if (activeTool === 'demolish') {
-              if (currentCellType === 0) return;
-              
-              showConfirm(
-                '解体確認',
-                '本当にこの設備を撤去しますか？（解体資源回収：40%払い戻し）',
-                () => {
-                  const returnedGold = Math.floor((BUILD_ITEMS.find(item => item.id === currentCellType)?.cost || 100) * 0.4);
-                  gridMap[row][col] = 0;
-                  gameGold += returnedGold;
-                  showToast('設備を撤去し、資材費の一部を回収しました。', 'success');
-                  updateDashboard();
-                  this.buildMap();
+              if (activeTool === 'build') {
+                if (currentCellType !== 0) {
+                  showToast('その場所には既に設備があります！まずは撤去してください。', 'error');
+                  return;
                 }
-              );
-            } else {
-              // 普通のセレクト
-              if (currentCellType === 'desk') {
-                examinedPart = null;
-                examinedText = '診察台に患者動物が到着しています。部分クリック、もしくは下部の問診欄から診察を進めましょう！';
-                updateExaminedUI();
+                if (gameGold < selectedBuildItem.cost) {
+                  showToast('ゴールドが不足しているため建設できません！', 'error');
+                  return;
+                }
+
+                gridMap[row][col] = selectedBuildItem.id;
+                gameGold -= selectedBuildItem.cost;
+                
+                if (selectedBuildItem.id === 'incubator') unlockAnimal('bearded_dragon');
+                if (selectedBuildItem.id === 'surgery') unlockAnimal('sugar_glider');
+
+                showToast(`「${selectedBuildItem.name}」を建設しました！`, 'success');
+                updateDashboard();
+                this.buildMap();
+
+              } else if (activeTool === 'demolish') {
+                if (currentCellType === 0) return;
+                
+                showConfirm(
+                  '解体確認',
+                  '本当にこの設備を撤去しますか？（解体資源回収：40%払い戻し）',
+                  () => {
+                    const returnedGold = Math.floor((BUILD_ITEMS.find(item => item.id === currentCellType)?.cost || 100) * 0.4);
+                    gridMap[row][col] = 0;
+                    gameGold += returnedGold;
+                    showToast('設備を撤去し、資材費の一部を回収しました。', 'success');
+                    updateDashboard();
+                    this.buildMap();
+                  }
+                );
               }
             }
           }
@@ -1458,10 +1620,26 @@
       animate() {
         const elapsed = this.clock.getElapsedTime();
 
-        // 呼吸のピョコピョコアニメーション
-        if (this.patientGroup) {
-          this.patientGroup.position.y = 0.65 + Math.abs(Math.sin(elapsed * 4)) * 0.18;
-          this.patientGroup.rotation.y = elapsed * 0.4;
+        if (this.patientGroup && !isZoomed) {
+          this.patientGroup.position.y = 0.62 + Math.abs(Math.sin(elapsed * 3.5)) * 0.08;
+          this.patientGroup.rotation.y = elapsed * 0.3;
+        } else if (this.patientGroup && isZoomed) {
+          this.patientGroup.position.y = 0.62 + Math.abs(Math.sin(elapsed * 1.5)) * 0.02;
+        }
+
+        if (isZoomed) {
+          this.camera.position.lerp(targetCameraPos, 0.08);
+          const currentLookAt = new THREE.Vector3(0, 0.1, 0);
+          currentLookAt.lerp(targetLookAt, 0.08);
+          this.camera.lookAt(currentLookAt);
+        } else {
+          const defaultPos = new THREE.Vector3(
+            this.cameraRadius * Math.sin(this.cameraAnglePhi) * Math.sin(this.cameraAngleTheta),
+            this.cameraRadius * Math.cos(this.cameraAnglePhi),
+            this.cameraRadius * Math.sin(this.cameraAnglePhi) * Math.cos(this.cameraAngleTheta)
+          );
+          this.camera.position.lerp(defaultPos, 0.08);
+          this.camera.lookAt(0, 0, 0);
         }
 
         this.renderer.render(this.scene, this.camera);
@@ -1470,6 +1648,15 @@
     }
 
     const gridEngine = new ThreeGridEngine();
+
+    // ズームアウトボタンのクリック
+    document.getElementById('camera-reset-btn').addEventListener('click', () => {
+      isZoomed = false;
+      document.getElementById('camera-reset-btn').classList.add('hidden');
+      examinedPart = null;
+      updateExaminedUI();
+      showToast('カメラアングルを全体ビューにリセットしました。', 'info');
+    });
 
     function unlockAnimal(animalId) {
       const idx = encyclopedia.findIndex(item => item.id === animalId);
@@ -1483,9 +1670,9 @@
     // UI・状態更新ヘルパー関数群
     // ==========================================
 
-    // ダッシュボード（資金・収益・植物バフなど）の反映
+
     function updateDashboard() {
-      // 1. 自動収益の再集計
+      // 1. 自動放置収益の再集計
       let income = 0;
       let plants = 0;
       gridMap.forEach(row => {
@@ -1498,12 +1685,17 @@
       passiveIncomeRate = income;
       plantBuffCount = plants;
 
-      // 2. HTML要素への値の書き込み
+      // 2. UI反映
       document.getElementById('gold-display').innerText = gameGold;
       document.getElementById('passive-income-display').innerText = passiveIncomeRate;
       document.getElementById('plant-buff-display').innerText = plantBuffCount * 5;
       document.getElementById('solved-count-display').innerText = `${gameSolvedCount}例`;
-      document.getElementById('hospital-level-badge').innerText = `Lv.${Math.floor(gameSolvedCount / 2) + 1}`;
+      
+      // 【バグ修正点】hospital-level-badge が存在しない場合に備えて存在チェックを行なうか、HTMLに追加して補う
+      const hospitalLevelBadge = document.getElementById('hospital-level-badge');
+      if (hospitalLevelBadge) {
+        hospitalLevelBadge.innerText = `Lv.${Math.floor(gameSolvedCount / 2) + 1}`;
+      }
 
       // 3. 右上ステータス表示の更新
       const hasDesk = gridMap.some(row => row.includes('desk'));
@@ -1515,26 +1707,26 @@
       const statusSurgery = document.getElementById('status-surgery');
 
       if (hasDesk) {
-        statusDesk.className = 'bg-slate-900/90 border border-slate-700 text-emerald-400 font-bold px-2.5 py-1.5 rounded-lg text-[10px]';
-        statusDesk.innerText = '🏥 デスク: 🟢稼働';
+        statusDesk.className = 'bg-slate-900/90 border border-slate-700 text-emerald-400 font-bold px-2.5 py-1.5 rounded-lg text-[10px] shadow';
+        statusDesk.innerText = '🏥 デスク: 🟢稼働中';
       } else {
-        statusDesk.className = 'bg-slate-900/90 border border-slate-700 text-red-400 font-bold px-2.5 py-1.5 rounded-lg text-[10px]';
+        statusDesk.className = 'bg-slate-900/90 border border-slate-700 text-red-400 font-bold px-2.5 py-1.5 rounded-lg text-[10px] shadow';
         statusDesk.innerText = '🏥 デスク: 🔴未設置';
       }
 
       if (hasIncubator) {
-        statusIncubator.className = 'bg-slate-900/90 border border-slate-700 text-orange-400 font-bold px-2.5 py-1.5 rounded-lg text-[10px]';
-        statusIncubator.innerText = '🔥 温室: 🟢稼働';
+        statusIncubator.className = 'bg-slate-900/90 border border-slate-700 text-orange-400 font-bold px-2.5 py-1.5 rounded-lg text-[10px] shadow';
+        statusIncubator.innerText = '🔥 温室: 🟢稼働中';
       } else {
-        statusIncubator.className = 'bg-slate-900/90 border border-slate-700 text-red-400 font-bold px-2.5 py-1.5 rounded-lg text-[10px]';
+        statusIncubator.className = 'bg-slate-900/90 border border-slate-700 text-red-400 font-bold px-2.5 py-1.5 rounded-lg text-[10px] shadow';
         statusIncubator.innerText = '🔥 温室: 🔴未設置';
       }
 
       if (hasSurgery) {
-        statusSurgery.className = 'bg-slate-900/90 border border-slate-700 text-red-400 font-bold px-2.5 py-1.5 rounded-lg text-[10px]';
-        statusSurgery.innerText = '⚡ オペ室: 🟢稼働';
+        statusSurgery.className = 'bg-slate-900/90 border border-slate-700 text-rose-400 font-bold px-2.5 py-1.5 rounded-lg text-[10px] shadow';
+        statusSurgery.innerText = '⚡ オペ室: 🟢稼働中';
       } else {
-        statusSurgery.className = 'bg-slate-900/90 border border-slate-700 text-red-400 font-bold px-2.5 py-1.5 rounded-lg text-[10px]';
+        statusSurgery.className = 'bg-slate-900/90 border border-slate-700 text-red-400 font-bold px-2.5 py-1.5 rounded-lg text-[10px] shadow';
         statusSurgery.innerText = '⚡ オペ室: 🔴未設置';
       }
 
@@ -1554,12 +1746,14 @@
         activeTreatmentUnit.classList.add('hidden');
         
         document.getElementById('alert-required-facility-title').innerText = `必要な設備：「${currentCase.requiredFacility}」`;
-        document.getElementById('alert-required-facility-desc').innerText = `現在往診に来ている ${currentCase.animalName} の診療を行うには、左側の建築メニューから「${currentCase.requiredFacility === '診察台' ? '一般診療デスク' : currentCase.requiredFacility === '保温温室' ? '3D保温温室ハブ' : '高度微細手術ユニット'}」を購入し、3Dグリッド上に建設する必要があります！`;
+        document.getElementById('alert-required-facility-desc').innerText = `現在往診に来ている ${currentCase.animalName} の高度診療を行うには、左側の建築メニューから「${currentCase.requiredFacility === '診察台' ? 'ハイテク診察デスク' : currentCase.requiredFacility === '保温温室' ? 'クローズ型保温温室' : 'マルチアーム無影灯手術台'}」を購入し、3Dグリッド上に建設する必要があります！`;
       } else {
         alertBox.classList.add('hidden');
         activeTreatmentUnit.classList.remove('hidden');
         renderActiveCase();
       }
+
+      update2DCityHospitalUI();
     }
 
     // 放置自動収益ループ (3秒に1回発動)
@@ -1567,38 +1761,34 @@
       if (passiveIncomeRate > 0) {
         gameGold += passiveIncomeRate;
         updateDashboard();
-        showToast(`放置自動収益 +${passiveIncomeRate}G を回収しました。`, 'info');
+        showToast(`病院設備不労所得 +${passiveIncomeRate}G を回収！`, 'info');
       }
     }, 3000);
 
-    // 診療触診ポップアップ表示の更新
     function updateExaminedUI() {
       const partTitle = document.getElementById('examined-part-title');
       const textContent = document.getElementById('examined-text-content');
       
       if (!examinedPart) {
-        partTitle.innerText = '患者動物の3Dモデルを診察台で確認してください';
-        textContent.innerText = examinedText || '診察デスクに到着している患者を3Dで見渡し、調べたい部位（頭・体・尻尾）を直接クリックして精密検査してください。';
+        partTitle.innerText = '患者を直接クリックして精密検査してください';
+        textContent.innerText = examinedText || '診察台に到着している往診動物をクリックすると、３Dカメラがスルスルと自動ズームインし、聴診・触診がアクティブになります。';
       } else {
-        partTitle.innerText = examinedPart === 'head' ? '頭・耳・下顎の検診' : examinedPart === 'belly' ? '腹部・四肢の触診' : '背面トゲ・尾の検診';
+        partTitle.innerText = examinedPart === 'head' ? '精密スキャン：頭・耳・眼科' : examinedPart === 'belly' ? '精密スキャン：腹部触診・レントゲン' : '精密スキャン：背面針トゲ・皮膚科・尻尾';
         textContent.innerText = examinedText;
       }
     }
 
-    // 往診患者の表示と解答セクション構築
     function renderActiveCase() {
       const currentCase = GAME_CASES[activeCaseIndex];
       document.getElementById('current-patient-name').innerText = currentCase.animalName;
       document.getElementById('current-patient-symptoms').innerText = `「${currentCase.symptoms}」`;
       document.getElementById('treatment-hint-text').innerText = currentCase.hint;
 
-      // 診療モードによるUIの切り替え
       const easyOptionsBox = document.getElementById('easy-diagnosis-options');
       const hardForm = document.getElementById('hard-diagnosis-form');
       const feedbackBox = document.getElementById('treatment-feedback-box');
       const nextBtnWrapper = document.getElementById('next-case-wrapper');
 
-      // リセット
       easyOptionsBox.innerHTML = '';
       feedbackBox.className = 'mt-5 p-4 rounded-xl border hidden';
       feedbackBox.innerHTML = '';
@@ -1620,7 +1810,7 @@
                 : 'bg-slate-900 border-slate-800 hover:border-emerald-500 hover:bg-slate-900/80'
           }`;
           btn.disabled = gameFeedback !== null;
-          btn.innerHTML = `<span class="font-bold mr-2 text-slate-500">診察案 ${idx + 1}:</span> ${opt.text}`;
+          btn.innerHTML = `<span class="font-bold mr-2 text-slate-500">カルテ診断方針 ${idx + 1}:</span> ${opt.text}`;
           
           btn.addEventListener('click', () => {
             handleEasyOptionSubmit(idx, opt);
@@ -1633,7 +1823,6 @@
         document.getElementById('hard-answer-input').disabled = gameFeedback !== null;
       }
 
-      // フィードバックがあれば描画
       if (gameFeedback) {
         feedbackBox.classList.remove('hidden');
         nextBtnWrapper.classList.remove('hidden');
@@ -1644,7 +1833,7 @@
             <div class="flex items-start gap-2.5">
               <span class="text-xl shrink-0">🎉</span>
               <div class="text-xs">
-                <p class="font-bold">診療完了！正確な治療方針を立てられました。</p>
+                <p class="font-bold">診療完了！正確な治療・薬物投与が行われました。</p>
                 <p class="mt-1.5 leading-relaxed text-slate-300">${gameFeedback.text}</p>
                 <div class="mt-3 flex items-center gap-2">
                   <span class="bg-amber-400 text-slate-900 font-bold px-2 py-0.5 rounded text-[10px]">
@@ -1672,7 +1861,6 @@
       }
     }
 
-    // イージーモード診断提出
     function handleEasyOptionSubmit(idx, opt) {
       if (gameFeedback) return;
       selectedOptionIndex = idx;
@@ -1690,16 +1878,15 @@
         gameGold += finalReward;
         gameSolvedCount += 1;
         unlockAnimal(currentCase.animalType);
-        showToast('治療が成功しました！ゴールドを獲得し、カルテが解放されました。', 'success');
+        showToast('往診の治療に成功しました！', 'success');
       } else {
-        showToast('診断が異なっているようです。触診結果等を確認してください。', 'error');
+        showToast('診断が異なっているようです。もう一度触診・カルテを参照してください。', 'error');
       }
 
       renderActiveCase();
       updateDashboard();
     }
 
-    // ハードモード診断記述提出
     document.getElementById('hard-submit-btn').addEventListener('click', () => {
       if (gameFeedback) return;
       const inputVal = document.getElementById('hard-answer-input').value.trim();
@@ -1715,25 +1902,24 @@
       if (isCorrect) {
         gameFeedback = {
           isCorrect: true,
-          text: `素晴らしい！「${currentCase.correctAnswerText}」を特定しました。図鑑情報を正しく読み解く名医の素質があります！`
+          text: `名医！「${currentCase.correctAnswerText}」を特定しました。図鑑を正しく読み解く能力があります！`
         };
         gameGold += finalReward;
         gameSolvedCount += 1;
         unlockAnimal(currentCase.animalType);
-        showToast('高難度ハード診断を見事に特定しました！ボーナスゴールド獲得！', 'success');
+        showToast('高難度ハード診断を見事にクリア！', 'success');
       } else {
         gameFeedback = {
           isCorrect: false,
-          text: `診断が少し異なるようです。図鑑（マイカルテ）や、ヒントをよく読んでみましょう。諦めずに再挑戦！`
+          text: `診断が少し異なるようです。図鑑（マイカルテ）や、ヒントをよく読んでみましょう。再挑戦！`
         };
-        showToast('診断が間違っています。動物をもう一度よく調べてみましょう。', 'error');
+        showToast('診断が異なっています。', 'error');
       }
 
       renderActiveCase();
       updateDashboard();
     });
 
-    // 次の症例へ
     document.getElementById('next-case-btn').addEventListener('click', () => {
       activeCaseIndex = (activeCaseIndex + 1) % GAME_CASES.length;
       selectedOptionIndex = null;
@@ -1742,15 +1928,15 @@
       examinedPart = null;
       examinedText = '';
 
+      // カメラ状態を戻す
+      isZoomed = false;
+      document.getElementById('camera-reset-btn').classList.add('hidden');
+
       updateExaminedUI();
       updateDashboard();
       gridEngine.buildMap();
     });
 
-
-    // ==========================================
-    // 建築物（BUILD MENU）のUI描画
-    // ==========================================
     function renderBuildMenu() {
       const grid = document.getElementById('build-items-grid');
       grid.innerHTML = '';
@@ -1775,7 +1961,7 @@
             <h4 class="text-[10px] font-bold text-slate-200 leading-tight truncate">${item.name}</h4>
             <div class="flex justify-between items-center mt-1">
               <span class="text-[10px] font-black text-amber-400">${item.cost} G</span>
-              <span class="text-[8px] text-slate-500">建設</span>
+              <span class="text-[8px] text-slate-500">設置</span>
             </div>
           </div>
         `;
@@ -1790,7 +1976,6 @@
       });
     }
 
-    // 建築ツールの活性化クラス切り替え
     function updateBuildToolSelection() {
       document.querySelectorAll('.tool-btn').forEach(btn => {
         btn.className = 'tool-btn text-[10px] font-bold px-2 py-1 rounded transition-all bg-slate-900 text-slate-400';
@@ -1804,8 +1989,8 @@
       } else if (activeTool === 'demolish') {
         document.getElementById('tool-demolish').className = 'tool-btn text-[10px] font-bold px-2 py-1 rounded transition-all bg-rose-600 text-white';
         summaryBox.classList.remove('hidden');
-        document.getElementById('build-summary-name').innerText = '💣 施設解体・撤去モード';
-        document.getElementById('build-summary-desc').innerText = 'グリッド上の建築済みの設備をクリックして撤去します（解体資材回収として建設費の40%が払い戻されます）。';
+        document.getElementById('build-summary-name').innerText = '💣 設備解体・撤去モード';
+        document.getElementById('build-summary-desc').innerText = 'グリッド上の建築済みの設備をクリックして撤去します（資材費の40%が回収されます）。';
       } else if (activeTool === 'build') {
         summaryBox.classList.remove('hidden');
         document.getElementById('build-summary-name').innerText = `${selectedBuildItem.emoji} ${selectedBuildItem.name} 建築モード`;
@@ -1825,10 +2010,6 @@
       updateBuildToolSelection();
     });
 
-
-    // ==========================================
-    // TAB 2: マイカルテ (図鑑連動) レンダリング
-    // ==========================================
     function renderKarteList() {
       const listContainer = document.getElementById('karte-animal-list');
       listContainer.innerHTML = '';
@@ -1877,655 +2058,4 @@
 
       container.innerHTML = `
         <div class="flex flex-col gap-6">
-          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-800">
-            <div class="flex items-center gap-3">
-              <span class="text-5xl p-2 bg-slate-900 rounded-2xl border border-slate-800">${animal.image}</span>
-              <div>
-                <h2 class="text-lg font-black text-slate-100 flex items-center gap-2">
-                  ${animal.name}
-                  ${!animal.unlocked ? `<span class="text-xs bg-rose-950 text-rose-300 px-2 py-0.5 rounded border border-rose-900">未解放</span>` : ''}
-                </h2>
-                <p class="text-xs text-slate-400 font-serif italic">${animal.scientificName}</p>
-              </div>
-            </div>
-            <div class="flex gap-4 text-xs">
-              <div>
-                <span class="text-[10px] text-slate-500 block font-semibold">分類</span>
-                <span class="font-bold text-slate-300">${animal.category}</span>
-              </div>
-              <div>
-                <span class="text-[10px] text-slate-500 block font-semibold">臨床難易度</span>
-                <span class="font-bold text-amber-500">${animal.difficulty}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="bg-slate-900 rounded-xl p-4 border border-slate-800">
-              <h4 class="text-xs font-bold text-slate-400 mb-1.5">🦔 生態・生理的特徴</h4>
-              <p class="text-xs text-slate-300 leading-relaxed">${animal.description}</p>
-            </div>
-            <div class="bg-amber-950/20 rounded-xl p-4 border border-amber-900/30">
-              <h4 class="text-xs font-bold text-amber-400 mb-1.5">💡 臨床保全・病理の視点</h4>
-              <p class="text-xs text-slate-300 leading-relaxed">${animal.tips}</p>
-            </div>
-          </div>
-
-          <div class="border-t border-slate-800 pt-5">
-            <h3 class="font-bold text-slate-200 text-xs mb-2">✏️ マイカルテ自主学習メモ欄</h3>
-            ${animal.unlocked 
-              ? `
-                <div class="flex flex-col gap-2">
-                  <textarea
-                    id="karte-memo-textarea"
-                    rows="5"
-                    placeholder="往診治療中に気づいた事、必要な薬物、デリケートな生態などを自由に記述して「自分だけの専門書」を創り上げましょう..."
-                    class="w-full text-xs p-3 bg-slate-900 border border-slate-700 rounded-xl text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none leading-relaxed"
-                  >${memos[animal.id] || ''}</textarea>
-                  <div class="flex justify-end">
-                    <button id="save-karte-memo-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg transition text-xs">
-                      自由メモを保存する
-                    </button>
-                  </div>
-                </div>
-              `
-              : `
-                <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 text-center text-xs text-slate-500">
-                  <span class="text-xl block mb-1">🔒</span>
-                  この動物を診療するための設備（温室や手術アームなど）を3Dグリッドに建築し、往診をクリアしてカルテを解放してください。
-                </div>
-              `
-            }
-          </div>
-        </div>
-      `;
-
-      // メモの保存イベントバインド
-      if (animal.unlocked) {
-        document.getElementById('save-karte-memo-btn').addEventListener('click', () => {
-          const text = document.getElementById('karte-memo-textarea').value;
-          memos[animal.id] = text;
-          showToast('カルテの自由メモを保存しました。', 'success');
-        });
-      }
-    }
-
-
-    // ==========================================
-    // TAB 3: プロの症例掲示板 レンダリング
-    // ==========================================
-    function renderClinicalPosts() {
-      const list = document.getElementById('clinical-posts-list');
-      list.innerHTML = '';
-
-      clinicalPosts.forEach(post => {
-        const isSelected = selectedPostId === post.id;
-        const isRestricted = role === 'middle_high' && post.level === 'closed';
-
-        const btn = document.createElement('button');
-        btn.className = `w-full text-left p-3.5 rounded-xl border text-xs transition-all ${
-          isSelected
-            ? 'bg-teal-900/50 border-teal-500 text-teal-100 shadow-md'
-            : isRestricted
-              ? 'bg-slate-900 border-slate-950 text-slate-600 cursor-not-allowed opacity-60'
-              : 'bg-slate-900 border-slate-800 hover:border-slate-700'
-        }`;
-
-        btn.innerHTML = `
-          <div class="flex justify-between items-center mb-1.5">
-            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${
-              post.level === 'open' 
-                ? 'bg-emerald-950 text-emerald-400' 
-                : post.level === 'active' 
-                  ? 'bg-amber-950 text-amber-400' 
-                  : 'bg-rose-950 text-rose-400'
-            }">
-              ${post.level === 'open' ? 'オープン型' : post.level === 'active' ? '交流型' : '🔒 獣医限定'}
-            </span>
-            <span class="text-[10px] text-slate-500">${post.date}</span>
-          </div>
-          <p class="font-bold line-clamp-2 leading-snug">${post.title}</p>
-          <div class="flex justify-between items-center mt-2 pt-2 border-t border-slate-850">
-            <span class="text-[9px] text-slate-400">${post.author}</span>
-            <span class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[9px] font-semibold">${post.category}</span>
-          </div>
-        `;
-
-        btn.addEventListener('click', () => {
-          if (isRestricted) {
-            showToast('このカルテは「獣医師限定」です。なりすまし防止のため免許証審査後のアカウントのみ閲覧可能です。', 'error');
-            return;
-          }
-          selectedPostId = post.id;
-          renderClinicalPosts();
-          renderClinicalDetail();
-        });
-
-        list.appendChild(btn);
-      });
-    }
-
-    function renderClinicalDetail() {
-      const container = document.getElementById('clinical-detail-pane');
-      const post = clinicalPosts.find(p => p.id === selectedPostId);
-      if (!post) {
-        container.innerHTML = '<div class="text-slate-500 text-center py-20">閲覧可能な症例スレッドを左から選択してください。</div>';
-        return;
-      }
-
-      container.innerHTML = `
-        <div>
-          <div class="border-b border-slate-800 pb-4 mb-5">
-            <div class="flex items-center gap-2 mb-2">
-              <span class="bg-slate-800 text-slate-300 font-bold px-2.5 py-0.5 rounded text-[10px]">
-                ${post.category}
-              </span>
-              <span class="text-xs text-slate-500">${post.date} 投稿</span>
-            </div>
-            <h2 class="text-base md:text-lg font-black text-slate-100 leading-snug">${post.title}</h2>
-            <p class="text-xs text-teal-400 mt-2 font-semibold">執筆医師：${post.author}</p>
-          </div>
-
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6 text-xs text-slate-300 leading-relaxed whitespace-pre-line shadow-xs">
-            ${post.content}
-          </div>
-
-          <!-- 質問交流 -->
-          <div class="border-t border-slate-800 pt-5">
-            <h3 class="font-bold text-slate-200 text-xs mb-3 flex items-center gap-1.5">
-              💬 質問・獣医学ディスカッション（${post.comments.length}件）
-            </h3>
-
-            <div id="clinical-comments-container" class="flex flex-col gap-3 mb-4"></div>
-
-            ${post.level === 'active' || role === 'vet' 
-              ? `
-                <div class="flex gap-2">
-                  <input
-                    type="text"
-                    id="clinical-comment-input"
-                    placeholder="${role === 'vet' ? 'プロの所見や臨床解説を書き込む...' : '「なぜこのお薬を使ったのですか？」など質問を書き込んでみよう！'}"
-                    class="flex-1 bg-slate-900 px-3 py-2 border border-slate-700 rounded-xl focus:ring-1 focus:ring-teal-500 focus:outline-none text-xs text-slate-100"
-                  />
-                  <button id="clinical-comment-submit-btn" class="bg-teal-600 hover:bg-teal-700 text-white font-bold px-4 py-2 rounded-xl text-xs">
-                    送信
-                  </button>
-                </div>
-              `
-              : `
-                <div class="bg-slate-900 border border-slate-800 rounded-lg p-3 text-center text-xs text-slate-500">
-                  🔒 コメント機能は「交流型」スレッド、またはプロ認証獣医師のみ記述可能です。
-                </div>
-              `
-            }
-          </div>
-        </div>
-      `;
-
-      // コメントリストの描画
-      const commentsContainer = document.getElementById('clinical-comments-container');
-      commentsContainer.innerHTML = '';
-      if (post.comments.length === 0) {
-        commentsContainer.innerHTML = '<p class="text-slate-500 text-xs italic">まだコメントはありません。</p>';
-      } else {
-        post.comments.forEach(comment => {
-          const div = document.createElement('div');
-          div.className = 'bg-slate-900 rounded-xl p-3 border border-slate-800 text-xs';
-          div.innerHTML = `
-            <div class="flex justify-between items-center mb-1">
-              <span class="font-bold ${comment.sender.includes('獣医') ? 'text-teal-400' : 'text-emerald-400'}">
-                ${comment.sender}
-              </span>
-              <span class="text-[10px] text-slate-500">${comment.date}</span>
-            </div>
-            <p class="text-slate-300 leading-relaxed">${comment.text}</p>
-          `;
-          commentsContainer.appendChild(div);
-        });
-      }
-
-      // コメント投稿バインド
-      const submitBtn = document.getElementById('clinical-comment-submit-btn');
-      if (submitBtn) {
-        submitBtn.addEventListener('click', () => {
-          const text = document.getElementById('clinical-comment-input').value.trim();
-          if (!text) return;
-
-          const sender = role === 'vet' ? '現役獣医師（認証済）' : '中高生（匿名ゲスト）';
-          post.comments.push({
-            sender,
-            text,
-            date: '2026-06-09'
-          });
-
-          showToast('コメントを投稿しました。', 'success');
-          renderClinicalDetail();
-        });
-      }
-    }
-
-
-    // ==========================================
-    // TAB 4: 中高生×プロQ&A レンダリング
-    // ==========================================
-    function renderQAThreads() {
-      const list = document.getElementById('qa-threads-list');
-      list.innerHTML = '';
-
-      qaThreads.forEach(thread => {
-        const isSelected = selectedThreadId === thread.id;
-        const btn = document.createElement('button');
-        btn.className = `w-full text-left p-3.5 rounded-xl border text-xs transition-all flex flex-col gap-1.5 ${
-          isSelected
-            ? 'bg-emerald-900/50 border-emerald-500 text-emerald-200 shadow-md'
-            : 'bg-slate-900 border-slate-800 hover:border-slate-700 text-slate-300'
-        }`;
-
-        btn.innerHTML = `
-          <div class="flex justify-between items-center">
-            <span class="text-[9px] bg-slate-800 text-slate-400 font-bold px-1.5 py-0.5 rounded">${thread.category}</span>
-            <span class="text-[10px] text-slate-500">${thread.date}</span>
-          </div>
-          <p class="font-bold leading-snug line-clamp-2">${thread.title}</p>
-          <div class="flex justify-between items-center mt-1 text-[10px] text-slate-400">
-            <span>by ${thread.author}</span>
-            <span>💚 ${thread.likes}  💬 ${thread.replies.length - 1}</span>
-          </div>
-        `;
-
-        btn.addEventListener('click', () => {
-          selectedThreadId = thread.id;
-          renderQAThreads();
-          renderQADetail();
-        });
-
-        list.appendChild(btn);
-      });
-    }
-
-    function renderQADetail() {
-      const container = document.getElementById('qa-detail-pane');
-      const thread = qaThreads.find(t => t.id === selectedThreadId);
-      if (!thread) {
-        container.innerHTML = '<div class="text-slate-500 text-center py-20">スレッドを選択してください。</div>';
-        return;
-      }
-
-      container.innerHTML = `
-        <div>
-          <div class="border-b border-slate-800 pb-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <span class="bg-emerald-950 text-emerald-400 border border-emerald-900 font-bold px-2 py-0.5 rounded text-[10px]">
-                ${thread.category}
-              </span>
-              <h2 class="text-base md:text-lg font-black text-slate-100 leading-snug mt-1.5">${thread.title}</h2>
-              <p class="text-xs text-slate-500 mt-1">質問：${thread.author} | ${thread.date}</p>
-            </div>
-            <button id="qa-like-btn" class="bg-rose-950 text-rose-300 text-xs font-bold px-3 py-1.5 rounded-lg border border-rose-900 self-start sm:self-auto flex items-center gap-1.5 shrink-0 hover:bg-rose-900/30 transition">
-              ❤️ いいね！ (<span id="qa-like-count">${thread.likes}</span>)
-            </button>
-          </div>
-
-          <div id="qa-replies-container" class="flex flex-col gap-4 mb-6"></div>
-
-          <div class="border-t border-slate-800 pt-5">
-            <h4 class="text-xs font-bold text-slate-400 mb-2">✍️ あなたの意見、追加の質問や感謝を送信</h4>
-            <div class="flex gap-2">
-              <textarea
-                id="qa-reply-textarea"
-                rows="3"
-                placeholder="${role === 'vet' ? '公認獣医師として、後輩に優しく専門的に答えてあげましょう...' : '「ありがとうございます！〇〇の点について追加で教えてください」など...'}"
-                class="flex-1 bg-slate-900 p-3 text-xs border border-slate-700 rounded-xl text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-              ></textarea>
-              <button id="qa-reply-submit-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs self-end">
-                投稿
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-
-      // 回答リストの描画
-      const repliesBox = document.getElementById('qa-replies-container');
-      thread.replies.forEach((reply, rIdx) => {
-        const isFirst = rIdx === 0;
-        const isVet = reply.role === 'vet';
-
-        const div = document.createElement('div');
-        div.className = `p-4 rounded-2xl border text-xs leading-relaxed flex flex-col gap-1.5 ${
-          isFirst 
-            ? 'bg-amber-950/25 border-amber-900/30 text-amber-200' 
-            : isVet 
-              ? 'bg-teal-950/30 border-teal-900/40 ml-4 md:ml-8 text-teal-200' 
-              : 'bg-slate-900 border-slate-800 ml-4 md:ml-8'
-        }`;
-
-        div.innerHTML = `
-          <div class="flex justify-between items-center">
-            <span class="font-bold">
-              ${isFirst ? '❓ 質問内容' : isVet ? '🩺 プロからの回答アドバイス' : '💬 回答コメント'}
-              <span class="text-[10px] text-slate-500 font-normal ml-2">by ${reply.author}</span>
-            </span>
-            <span class="text-[10px] text-slate-500">${reply.date}</span>
-          </div>
-          <p class="text-slate-300 whitespace-pre-line">${reply.text}</p>
-        `;
-        repliesBox.appendChild(div);
-      });
-
-      // いいね！ボタン
-      document.getElementById('qa-like-btn').addEventListener('click', () => {
-        thread.likes += 1;
-        document.getElementById('qa-like-count').innerText = thread.likes;
-        showToast('質問にいいね！しました。', 'success');
-        renderQAThreads();
-      });
-
-      // 回答送信
-      document.getElementById('qa-reply-submit-btn').addEventListener('click', () => {
-        const text = document.getElementById('qa-reply-textarea').value.trim();
-        if (!text) return;
-
-        const author = role === 'vet' ? '現役獣医師（公認回答者）' : '中高生ボランティア';
-        thread.replies.push({
-          author,
-          role: role === 'vet' ? 'vet' : 'student',
-          text,
-          date: '2026-06-09'
-        });
-
-        showToast('回答・アドバイスを投稿しました。', 'success');
-        renderQADetail();
-        renderQAThreads();
-      });
-    }
-
-
-    // ==========================================
-    // TAB 5: 獣医大学ナビ レンダリング
-    // ==========================================
-    function renderUniversities() {
-      const grid = document.getElementById('universities-grid');
-      grid.innerHTML = '';
-
-      UNIVERSITY_INFO.forEach(uni => {
-        const div = document.createElement('div');
-        div.className = 'bg-slate-850 rounded-2xl border border-slate-800 p-5 flex flex-col justify-between';
-        
-        div.innerHTML = `
-          <div>
-            <div class="flex justify-between items-start mb-2">
-              <div>
-                <span class="text-[10px] bg-slate-800 text-slate-400 font-bold px-2 py-0.5 rounded">
-                  ${uni.type}立 / ${uni.location}
-                </span>
-                <h3 class="text-sm md:text-base font-bold text-slate-200 mt-1">${uni.name}</h3>
-              </div>
-              <div class="text-right">
-                <span class="text-[9px] text-slate-500 block font-semibold">エキゾ充実度</span>
-                <span class="font-bold text-amber-500 text-xs">${uni.exoticScore}</span>
-              </div>
-            </div>
-            <p class="text-xs text-slate-300 leading-relaxed mt-2">${uni.features}</p>
-          </div>
-
-          <div class="mt-4 pt-3 border-t border-slate-800 flex flex-col gap-2">
-            <span class="text-[10px] text-emerald-400 font-bold bg-emerald-950/40 border border-emerald-900/30 px-2 py-1 rounded">
-              📅 OC予定：${uni.openCampus}
-            </span>
-            <button class="oc-doc-request-btn w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px] py-1.5 rounded-lg transition">
-              詳細・資料請求（模擬）
-            </button>
-          </div>
-        `;
-
-        div.querySelector('.oc-doc-request-btn').addEventListener('click', () => {
-          showToast(`「${uni.name}」の入試資料（PDF）の模擬請求を完了しました！`, 'success');
-        });
-
-        grid.appendChild(div);
-      });
-    }
-
-
-    // ==========================================
-    // 役職切り替え・なりすまし防止模擬ロジック
-    // ==========================================
-    const studentBtn = document.getElementById('role-student-btn');
-    const vetBtn = document.getElementById('role-vet-btn');
-    const verifyBanner = document.getElementById('verify-banner');
-
-    function applyRoleChange() {
-      if (role === 'middle_high') {
-        studentBtn.className = 'flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition-all bg-amber-400 text-slate-900 shadow-sm';
-        vetBtn.className = 'flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:bg-slate-700';
-        
-        verifyBanner.classList.remove('hidden');
-        document.getElementById('add-post-trigger-btn').classList.add('hidden');
-        document.getElementById('vet-lock-status').innerText = '🔒';
-      } else {
-        studentBtn.className = 'flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:bg-slate-700';
-        vetBtn.className = 'flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition-all bg-teal-400 text-slate-900 shadow-sm';
-        
-        verifyBanner.classList.add('hidden');
-        document.getElementById('add-post-trigger-btn').classList.remove('hidden');
-        document.getElementById('vet-lock-status').innerText = '🛡️';
-      }
-
-      // レンダリング更新
-      renderClinicalPosts();
-      renderClinicalDetail();
-      renderQAThreads();
-      renderQADetail();
-    }
-
-    studentBtn.addEventListener('click', () => {
-      role = 'middle_high';
-      applyRoleChange();
-      showToast('「中高生（体験）モード」に切り替えました。', 'info');
-    });
-
-    vetBtn.addEventListener('click', () => {
-      if (!vetVerified) {
-        showToast('獣医師としての活動には、獣医師免許証による本人確認（なりすまし防止）が必要です。免許証アップロード欄からお試しください！', 'warning');
-      } else {
-        role = 'vet';
-        applyRoleChange();
-        showToast('「プロ獣医師（認証済）モード」に切り替えました。専用掲示板の書き込み権限などが解放されました！', 'success');
-      }
-    });
-
-    // 擬似アップロード
-    document.getElementById('license-uploader').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (file) {
-        document.getElementById('upload-status-text').innerText = 'AI自動審査中...';
-        showToast('免許証イメージの自動セキュリティ照合を開始します...', 'info');
-        
-        setTimeout(() => {
-          vetVerified = true;
-          role = 'vet';
-          document.getElementById('upload-status-text').innerText = '認証成功！';
-          applyRoleChange();
-          showToast('本人確認に成功しました！現役獣医師としての全ての権限を解放しました。', 'success');
-        }, 1500);
-      }
-    });
-
-
-    // ==========================================
-    // タブ切り替えロジック
-    // ==========================================
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const targetTab = e.currentTarget.getAttribute('data-tab');
-        
-        // ボタン状態変更
-        document.querySelectorAll('.tab-btn').forEach(b => {
-          b.className = 'tab-btn px-5 py-3 text-sm font-bold flex items-center gap-1.5 transition-all border-b-2 border-transparent text-slate-400 hover:text-slate-200';
-        });
-        e.currentTarget.className = 'tab-btn px-5 py-3 text-sm font-bold flex items-center gap-1.5 transition-all border-b-2 border-emerald-500 text-emerald-400 bg-emerald-950/20';
-
-        // コンテンツ表示変更
-        document.querySelectorAll('.tab-content').forEach(content => {
-          content.classList.add('hidden');
-        });
-        document.getElementById(`tab-${targetTab}`).classList.remove('hidden');
-
-        // 特定タブのアクション
-        if (targetTab === 'game') {
-          // ThreeJSのリサイズ補正など
-          setTimeout(() => {
-            if (gridEngine.renderer) {
-              const canvas = document.getElementById('three-canvas');
-              gridEngine.renderer.setSize(canvas.clientWidth, canvas.clientHeight || 450);
-            }
-          }, 100);
-        }
-      });
-    });
-
-
-    // ==========================================
-    // モーダル管理ロジック
-    // ==========================================
-    
-    // 1. 症例新規投稿モーダル
-    const postModal = document.getElementById('add-post-modal');
-    document.getElementById('add-post-trigger-btn').addEventListener('click', () => {
-      postModal.classList.remove('hidden');
-    });
-    document.getElementById('close-post-modal').addEventListener('click', () => postModal.classList.add('hidden'));
-    document.getElementById('cancel-post-modal').addEventListener('click', () => postModal.classList.add('hidden'));
-
-    document.getElementById('new-post-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const title = document.getElementById('new-post-title').value;
-      const category = document.getElementById('new-post-category').value;
-      const level = document.getElementById('new-post-level').value;
-      const content = document.getElementById('new-post-content').value;
-
-      const newPost = {
-        id: Date.now(),
-        title: `【${level === 'open' ? 'オープン' : level === 'active' ? '交流型' : '獣医師限定'}】${title}`,
-        author: '登録した先生（認証済獣医師）',
-        date: '2026-06-09',
-        category,
-        level,
-        content,
-        comments: []
-      };
-
-      clinicalPosts.unshift(newPost);
-      selectedPostId = newPost.id;
-      postModal.classList.add('hidden');
-
-      // フォームリセット
-      document.getElementById('new-post-form').reset();
-
-      showToast('症例カルテを新規に投稿しました。', 'success');
-      renderClinicalPosts();
-      renderClinicalDetail();
-    });
-
-    // 2. Q&A 新規質問モーダル
-    const questionModal = document.getElementById('add-question-modal');
-    document.getElementById('add-question-trigger-btn').addEventListener('click', () => {
-      questionModal.classList.remove('hidden');
-    });
-    document.getElementById('close-question-modal').addEventListener('click', () => questionModal.classList.add('hidden'));
-    document.getElementById('cancel-question-modal').addEventListener('click', () => questionModal.classList.add('hidden'));
-
-    document.getElementById('new-question-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const title = document.getElementById('new-question-title').value;
-      const category = document.getElementById('new-question-category').value;
-      const content = document.getElementById('new-question-content').value;
-
-      const newQuestion = {
-        id: Date.now(),
-        title,
-        author: role === 'vet' ? 'プロ獣医師（アドバイザー）' : '質問中高生',
-        category,
-        date: '2026-06-09',
-        likes: 0,
-        replies: [
-          {
-            author: role === 'vet' ? 'プロ獣医師（アドバイザー）' : '質問中高生',
-            role: role === 'vet' ? 'vet' : 'student',
-            text: content,
-            date: '2026-06-09'
-          }
-        ]
-      };
-
-      qaThreads.unshift(newQuestion);
-      selectedThreadId = newQuestion.id;
-      questionModal.classList.add('hidden');
-
-      // フォームリセット
-      document.getElementById('new-question-form').reset();
-
-      showToast('質問スレッドを新しく投稿しました。現役の先生からの返答をお待ちください。', 'success');
-      renderQAThreads();
-      renderQADetail();
-    });
-
-
-    // ==========================================
-    // イージー・ハードモードのトグル制御
-    // ==========================================
-    document.getElementById('game-mode-easy-btn').addEventListener('click', (e) => {
-      gameMode = 'easy';
-      e.target.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-emerald-600 text-white font-black';
-      document.getElementById('game-mode-hard-btn').className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-slate-800 text-slate-400';
-      gameFeedback = null;
-      renderActiveCase();
-    });
-
-    document.getElementById('game-mode-hard-btn').addEventListener('click', (e) => {
-      gameMode = 'hard';
-      e.target.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-rose-600 text-white font-black';
-      document.getElementById('game-mode-easy-btn').className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-slate-800 text-slate-400';
-      gameFeedback = null;
-      renderActiveCase();
-    });
-
-
-    // ==========================================
-    // アプリケーション初期ロード
-    // ==========================================
-    window.addEventListener('load', () => {
-      // 3Dレンダラーの遅延初期化
-      setTimeout(() => {
-        gridEngine.init();
-      }, 500);
-
-      // UI初期描画
-      updateDashboard();
-      updateBuildToolSelection();
-      renderBuildMenu();
-      renderActiveCase();
-      renderKarteList();
-      renderKarteDetail();
-      renderClinicalPosts();
-      renderClinicalDetail();
-      renderQAThreads();
-      renderQADetail();
-      renderUniversities();
-    });
-
-    // 画面リサイズへの耐性
-    window.addEventListener('resize', () => {
-      if (gridEngine.renderer && gridEngine.canvas) {
-        const width = gridEngine.canvas.clientWidth;
-        const height = gridEngine.canvas.clientHeight || 450;
-        gridEngine.renderer.setSize(width, height);
-        gridEngine.camera.aspect = width / height;
-        gridEngine.camera.updateProjectionMatrix();
-      }
-    });
-
-  </script>
-</body>
-</html>
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-
